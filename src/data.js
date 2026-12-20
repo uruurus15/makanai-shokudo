@@ -3,7 +3,7 @@ export const T = 24, COLS = 16, ROWS = 9, OX = 48, OY = 42, VW = 480, VH = 270;
 export const K = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32 }; // A=持つ・置く  B=切る
 
 // 地図の文字
-export const CRATES = { R: 'rice', N: 'nori', C: 'cucumber', F: 'fish', E: 'egg', T: 'tofu', G: 'onion', H: 'shrimp', M: 'tori', K: 'daikon' };
+export const CRATES = { R: 'rice', N: 'nori', C: 'cucumber', F: 'fish', E: 'egg', T: 'tofu', G: 'onion', H: 'shrimp', M: 'tori', K: 'daikon', I: 'ika' };
 export const STATIONS = { '#': 'counter', B: 'board', P: 'pot', Y: 'pan', D: 'plates', S: 'serve', X: 'trash', Q: 'fry' };
 export const STOVE = { pot: true, pan: true, fry: true };
 
@@ -18,11 +18,12 @@ export const ING = {
   shrimp: { name: 'エビ', cook: 'fry' },
   tori: { name: '鶏肉', cook: 'fry' },
   daikon: { name: '大根', cook: 'pot' },
+  ika: { name: 'イカ', cook: 'pan' },
 };
 // 部品の名前（材料:状態）
 export const PART_NAME = {
   'rice:cook': 'ご飯', 'nori:raw': 'のり', 'cucumber:chop': '刻みきゅうり', 'fish:cook': '焼き魚', 'egg:cook': '卵焼き',
-  'tofu:chop': '角切り豆腐', 'tofu:soup': '味噌汁', 'onion:chop': '刻みねぎ', 'shrimp:cook': 'エビ天', 'tori:cook': '唐揚げ', 'daikon:cook': '煮大根',
+  'tofu:chop': '角切り豆腐', 'tofu:soup': '味噌汁', 'onion:chop': '刻みねぎ', 'shrimp:cook': 'エビ天', 'tori:cook': '唐揚げ', 'daikon:cook': '煮大根', 'ika:cook': 'イカ焼き',
 };
 export const CHOP_TIME = 150;           // 切るのにかかるフレーム
 export const COOK = { pot: 330, pan: 300, fry: 270 }; // 火が通るまで
@@ -45,6 +46,9 @@ export const RECIPES = {
   hanamori:  { name: '花見の盛り合わせ', parts: ['shrimp:cook', 'tori:cook', 'egg:cook'], value: 66 },
   furofuki:  { name: 'ふろふき大根', parts: ['daikon:cook', 'onion:chop'], value: 30 },
   oden:      { name: 'おでん', parts: ['daikon:cook', 'egg:cook', 'tofu:chop'], value: 52 },
+  ikayaki:   { name: 'イカ焼き', parts: ['ika:cook'], value: 24 },
+  ikadon:    { name: 'イカ丼', parts: ['rice:cook', 'ika:cook'], value: 42 },
+  kaisen:    { name: '海鮮焼き盛り', parts: ['ika:cook', 'shrimp:cook', 'fish:cook'], value: 68 },
   buridai:   { name: '魚大根定食', parts: ['rice:cook', 'daikon:cook', 'fish:cook'], value: 64 },
 };
 
@@ -162,6 +166,18 @@ export const STAGES = [
       'P..............X',
       'P.....#..#.....Y',
       '#M#QQ#######Y#Y#',
+    ] },
+  { id: 9, name: '夏の海の家', sub: 'イカを焼いて海鮮で稼ぐ', time: 210, interval: 14, pool: { ikayaki: 3, ikadon: 3, kaisen: 2, onigiri: 2, tsuke: 1, ebiten: 1 }, stars: [160, 370, 600],
+    map: [
+      '#RR#II#HH#FF#CN#',
+      'B..............S',
+      'B..............S',
+      '#....##..##....D',
+      'Y....##..##....D',
+      'Y..............X',
+      'Y..............Q',
+      'P.....#..#.....Q',
+      '#P#YY#######Q#Q#',
     ] },
 ];
 // 厨房の道具: 集めた星の数で開き、ふつうの店ではずっと効く（今日のまかないでは使わない）

@@ -11,6 +11,9 @@ const THEME = [
   { floor: ['#b89a7a', '#ac8e6e'], wall: '#4a3226', top: '#e8d8bc', edge: '#a48462' },   // 細長い
   { floor: ['#8a5a4a', '#7e4e40'], wall: '#2a1a24', top: '#f0d8b0', edge: '#b07a50' },   // 祭り
   { floor: ['#a88a6a', '#9c7e60'], wall: '#1e2a3a', top: '#ece4d4', edge: '#8a7a6a' },   // 年越し
+  { floor: ['#d6ae9a', '#caa28e'], wall: '#5a3a44', top: '#f6e6e0', edge: '#b88a80' },   // 花見
+  { floor: ['#8e7a66', '#82705c'], wall: '#1a1a2a', top: '#e4dccc', edge: '#7a6a58' },   // おでん屋
+  { floor: ['#e6d2a0', '#dac694'], wall: '#2e6a8e', top: '#f6eedc', edge: '#b8986a' },   // 海の家
 ];
 
 // 料理の小さな絵（中心 x,y、だいたい 12px）
@@ -41,6 +44,8 @@ export function drawItem(g, it, x, y, sc = 1) {
     case 'tofu:chop': g.fillStyle = '#f4f2ea'; for (let i = 0; i < 4; i++) g.fillRect(-5 + (i % 2) * 6, -4 + Math.floor(i / 2) * 5, 4, 4); g.fillStyle = '#d8d4c8'; g.fillRect(-5, -1, 4, 1); g.fillRect(1, 4, 4, 1); break;
     case 'tofu:soup': g.fillStyle = '#5a2a1a'; g.beginPath(); g.ellipse(0, 1, 6, 4, 0, 0, 7); g.fill(); g.fillStyle = '#c88a48'; g.beginPath(); g.ellipse(0, 0, 4.5, 2.5, 0, 0, 7); g.fill(); g.fillStyle = '#f8f4ea'; g.fillRect(-2, -1, 2, 2); g.fillRect(1, 0, 2, 2); break;
     case 'onion:raw': g.fillStyle = '#4aa040'; g.fillRect(-1, -6, 2, 9); g.fillRect(1, -5, 1, 6); g.fillStyle = '#f0f0e0'; g.fillRect(-1, 3, 3, 3); break;
+    case 'ika:raw': g.fillStyle = '#f4e4e8'; g.beginPath(); g.moveTo(0, -6); g.lineTo(4, -1); g.lineTo(3, 3); g.lineTo(-3, 3); g.lineTo(-4, -1); g.fill(); g.fillStyle = '#e8c8d0'; for (let i = -3; i <= 3; i += 2) g.fillRect(i, 3, 1, 3 + (i & 1)); g.fillStyle = '#2a1a20'; g.fillRect(-2, 1, 1, 1); g.fillRect(1, 1, 1, 1); break;
+    case 'ika:cook': g.fillStyle = '#b86a3a'; g.beginPath(); g.moveTo(0, -6); g.lineTo(4, -1); g.lineTo(3, 3); g.lineTo(-3, 3); g.lineTo(-4, -1); g.fill(); g.fillStyle = '#8a4a22'; for (let i = -3; i <= 3; i += 2) g.fillRect(i, 3, 1, 3); g.fillStyle = '#e09a5a'; g.fillRect(-2, -3, 1, 4); g.fillRect(1, -2, 1, 4); g.fillStyle = '#d8c8a0'; g.fillRect(0, 5, 1, 3); break;
     case 'daikon:raw': g.fillStyle = '#f4f0e4'; g.beginPath(); g.ellipse(0, 1, 3.6, 5.5, 0.35, 0, 7); g.fill(); g.fillStyle = '#d8d4c4'; g.fillRect(-1, 2, 3, 1); g.fillStyle = '#6ab04a'; g.fillRect(-4, -7, 2, 4); g.fillRect(-2, -8, 2, 4); g.fillRect(0, -7, 2, 3); break;
     case 'daikon:cook': g.fillStyle = '#c89a58'; g.beginPath(); g.ellipse(0, 1, 5.5, 4, 0, 0, 7); g.fill(); g.fillStyle = '#e8c890'; g.beginPath(); g.ellipse(0, 0, 4, 2.6, 0, 0, 7); g.fill(); g.fillStyle = '#b07838'; g.fillRect(-1, -1, 3, 1); break;
     case 'tori:raw': g.fillStyle = '#f0b8a8'; g.beginPath(); g.ellipse(-1, 0, 5, 3.6, 0.3, 0, 7); g.fill(); g.fillStyle = '#f8d8c8'; g.fillRect(-3, -2, 3, 1); g.fillStyle = '#d89080'; g.fillRect(1, 1, 3, 1); break;
@@ -304,6 +309,15 @@ export function createRenderer(canvas) {
     if (s.stage === 6) { // 花見: 左の外に花びら
       if (f % 5 === 0) drops.push({ x: Math.random() * 46, y: -4, v: 0.4 + Math.random() * 0.4, petal: true, ph: Math.random() * 6 });
       for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x += Math.sin(d.y * 0.04 + d.ph) * 0.5; if (d.y > VH) { drops.splice(i, 1); continue; } g.fillStyle = (i % 3) ? 'rgba(255,190,210,0.85)' : 'rgba(255,230,240,0.85)'; g.fillRect(Math.round(d.x), Math.round(d.y), 2, 1); g.fillRect(Math.round(d.x) + 1, Math.round(d.y) + 1, 1, 1); }
+    }
+    if (s.stage === 8) { // 海の家: 左の外に海と砂浜、パラソル
+      g.fillStyle = '#3a8ab8'; g.fillRect(0, 0, 46, VH * 0.55);
+      for (let i = 0; i < 6; i++) { const y = 12 + i * 22, sh = Math.sin(f * 0.04 + i) * 3; g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(4 + sh, y, 12, 1); g.fillRect(24 - sh, y + 10, 10, 1); }
+      g.fillStyle = '#e8d4a0'; g.fillRect(0, VH * 0.55, 46, VH * 0.45);
+      const wy = VH * 0.55 + Math.sin(f * 0.03) * 2; g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(0, wy - 1, 46, 2);
+      const px = 22, py = VH * 0.72; g.fillStyle = '#8a6a4a'; g.fillRect(px, py - 18, 1, 22);
+      g.fillStyle = '#e84a3a'; g.beginPath(); g.moveTo(px - 14, py - 14); g.quadraticCurveTo(px, py - 30, px + 14, py - 14); g.fill();
+      g.fillStyle = '#fff4e8'; g.beginPath(); g.moveTo(px - 5, py - 16); g.quadraticCurveTo(px, py - 29, px + 5, py - 16); g.fill();
     }
     if (s.stage === 7) { // おでん屋: 左の外に赤ちょうちんと雪
       const x = 24 + Math.sin(f * 0.03) * 1.2, y = OY + 40;

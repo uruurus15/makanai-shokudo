@@ -259,9 +259,9 @@ export function interact(s) {
         return;
       }
       if (h && !h.plate && !t.item) {
-        const ok = t.kind === 'pot' ? (((h.k === 'rice' || h.k === 'daikon') && h.st === 'raw') || (h.k === 'tofu' && h.st === 'chop')) : t.kind === 'fry' ? ((h.k === 'shrimp' || h.k === 'tori') && h.st === 'raw') : ((h.k === 'fish' || h.k === 'egg') && h.st === 'raw');
+        const ok = (ING[h.k].cook === t.kind && h.st === 'raw') || (t.kind === 'pot' && h.k === 'tofu' && h.st === 'chop');
         if (ok) { t.item = h; p.hold = null; t.t = 0; snd(s, t.kind === 'pot' ? 'potin' : t.kind === 'fry' ? 'fryin' : 'panin'); }
-        else say(t.kind === 'pot' ? '鍋で煮るのは米と大根と、切った豆腐' : t.kind === 'fry' ? '揚げ鍋で揚げるのはエビと鶏肉' : 'フライパンで焼くのは魚と卵');
+        else say(t.kind === 'pot' ? '鍋で煮るのは米と大根と、切った豆腐' : t.kind === 'fry' ? '揚げ鍋で揚げるのはエビと鶏肉' : 'フライパンで焼くのは魚と卵とイカ');
         return;
       }
       if (h && t.item) say('鍋がふさがっている');

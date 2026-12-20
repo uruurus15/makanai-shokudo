@@ -13,6 +13,7 @@ export const ACH = [
   { id: 'variety', name: '品ぞろえ', desc: '一日に 6 種類の料理を出す', test: (sv, c) => Object.keys(c.dishCount || {}).length >= 6 },
   { id: 'score', name: '繁盛店', desc: '一日で 800 点とる', test: (sv, c) => (c.score || 0) >= 800 },
   { id: 'daily', name: '今日のまかない', desc: '今日のまかないに挑戦する', test: sv => !!sv.daily },
+  { id: 'umi', name: '夏の名物', desc: '夏の海の家で★3 をとる', test: sv => (st(sv)[9] || 0) >= 3 },
   { id: 'oden', name: '冬の名物', desc: '冬のおでん屋で★3 をとる', test: sv => (st(sv)[8] || 0) >= 3 },
 ];
 export function checkAch(sv, c = {}) {
