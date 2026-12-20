@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>まかない食堂</title>
 <meta name="description" content="注文に合わせて切って、煮て、焼いて、盛り付けて出す。ひとりで厨房を回す料理アクション。ブラウザで遊べます。">
-<link rel="stylesheet" href="style.css?v=2026.12.20a">
-<script type="importmap">{"imports":{"./src/audio.js":"./src/audio.js?v=2026.12.20a","./src/data.js":"./src/data.js?v=2026.12.20a","./src/input.js":"./src/input.js?v=2026.12.20a","./src/main.js":"./src/main.js?v=2026.12.20a","./src/render.js":"./src/render.js?v=2026.12.20a","./src/sim.js":"./src/sim.js?v=2026.12.20a","./src/version.js":"./src/version.js?v=2026.12.20a"}}</script>
+<link rel="stylesheet" href="style.css?v=2026.12.20b">
+<script type="importmap">{"imports":{"./src/audio.js":"./src/audio.js?v=2026.12.20b","./src/data.js":"./src/data.js?v=2026.12.20b","./src/input.js":"./src/input.js?v=2026.12.20b","./src/main.js":"./src/main.js?v=2026.12.20b","./src/render.js":"./src/render.js?v=2026.12.20b","./src/sim.js":"./src/sim.js?v=2026.12.20b","./src/version.js":"./src/version.js?v=2026.12.20b"}}</script>
 </head>
 <body>
 <div id="wrap">
@@ -18,6 +18,7 @@
         <div id="stage-name"></div>
         <div class="row2"><span id="time">0:00</span><span class="sc"><b id="score">0</b>点</span></div>
         <div id="starbar"></div>
+        <div id="streak"></div>
       </div>
       <button id="b-pause" title="ポーズ (Esc)">Ⅱ</button>
     </div>
@@ -41,11 +42,12 @@
       <tr><th>←↑↓→（WASD）</th><td>歩く</td></tr>
       <tr><th>Space（J・Z・E）</th><td>持つ・置く・お皿にのせる・出す</td></tr>
       <tr><th>K（X・Shift）長押し</th><td>まな板で切る</td></tr>
+      <tr><th>K（X・Shift）</th><td>まな板の前でなければダッシュ</td></tr>
       <tr><th>Esc</th><td>ポーズ</td></tr>
     </table>
     <p class="tips">上の札が注文です。材料の箱から取り、まな板で切る・鍋で煮る（米・切った豆腐）・フライパンで焼く（魚・卵）をして、お皿にのせて受け渡し口へ。<br>
     鍋とフライパンは置いておけば勝手に火が通りますが、放っておくと焦げます（赤く点滅したら急いで）。お皿を持ったまま鍋に向かうと、じかにのせられます。<br>
-    早く出すほど心づけ（おまけの点）がもらえます。待たせすぎるとお客さんは帰ってしまいます。ゲームパッドは A で持つ、X・B で切る。</p>
+    早く出すほど心づけ（おまけの点）がもらえます。お客さんを帰さずに続けて出すと「連続」のおまけも増えていきます。待たせすぎるとお客さんは帰ってしまいます。ゲームパッドは A で持つ、X・B で切る。</p>
     <div class="menu row"><button id="b-how-back">もどる</button></div>
   </div>
 
@@ -68,6 +70,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="src/main.js?v=2026.12.20a"></script>
+<script type="module" src="src/main.js?v=2026.12.20b"></script>
 </body>
 </html>

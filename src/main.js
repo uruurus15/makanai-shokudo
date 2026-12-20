@@ -10,7 +10,7 @@ const $ = id => document.getElementById(id);
 const wrap = $('wrap'), canvas = $('game');
 const R = createRenderer(canvas);
 let s = null, mode = 'title', acc = 0, lastT = 0, shownAt = 0, countdown = 0;
-let save = loadSave();
+let save = loadSave(), lastStars = 0;
 
 function loadSave() { try { return Object.assign({ stars: {}, best: {} }, JSON.parse(localStorage.getItem('makanai.save') || '{}')); } catch (e) { return { stars: {}, best: {} }; } }
 function writeSave() { try { localStorage.setItem('makanai.save', JSON.stringify(save)); } catch (e) { /* 無視 */ } }
@@ -72,6 +72,7 @@ function startStage(i) {
   R.reset();
   $('stage-name').textContent = `${STAGES[i].id}. ${STAGES[i].name}`;
   ticketEls.clear(); $('orders').innerHTML = '';
+  lastStars = 0;
   countdown = 150; show('count'); banner(STAGES[i].name, `${STAGES[i].time / 60 | 0}分${STAGES[i].time % 60 ? (STAGES[i].time % 60) + '秒' : ''}・★ ${STAGES[i].stars.join(' / ')} 点`);
   audio.play('start');
   hud();
@@ -111,6 +112,8 @@ function hud() {
   $('score').textContent = s.score;
   const th = STAGES[s.stage].stars, n = stars(s);
   $('starbar').innerHTML = starStr(n) + (n < 3 ? `<small> あと${th[n] - s.score}点</small>` : '');
+  $('streak').textContent = s.streak >= 2 ? `${s.streak}連続 +${4 * Math.min(s.streak - 1, 5)}` : '';
+  if (n > lastStars) { lastStars = n; banner('★'.repeat(n), n === 3 ? '満点の店！' : 'あと ' + (th[n] - s.score) + ' 点で次の★'); audio.play('star'); $('starbar').classList.remove('pop'); void $('starbar').offsetWidth; $('starbar').classList.add('pop'); }
   // 注文の札
   const box = $('orders');
   const alive = new Set(s.orders.map(o => o.n));
@@ -140,8 +143,9 @@ function handleFx() {
   for (const e of s.fx) {
     if (e.t === 'snd') audio.play(e.n);
     else if (e.t === 'msg') toast(e.text);
-    else if (e.t === 'served') toast(`${e.name}　+${e.pts}${e.tip ? `（心づけ +${e.tip}）` : ''}`, 1600);
+    else if (e.t === 'served') { toast(`${e.name}　+${e.pts}${e.tip ? `　心づけ +${e.tip}` : ''}${e.bonus ? `　${e.streak}連続 +${e.bonus}` : ''}`, 1600); const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('done'); setTimeout(() => el.remove(), 380); } }
     else if (e.t === 'miss') toast(`${e.name}のお客さんが帰ってしまった（-10）`, 2000);
+    else if (e.t === 'leave') { const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('gone'); setTimeout(() => el.remove(), 380); } }
   }
 }
 
@@ -151,12 +155,14 @@ function finish() {
   save.stars[st.id] = Math.max(prevStars, n);
   save.best[st.id] = Math.max(save.best[st.id] || 0, s.score);
   writeSave();
-  $('res-body').innerHTML = `<h2>${n ? 'おつかれさま！' : 'もう一度！'}</h2><div class="bigstars">${starStr(n)}</div>
-    <table class="keys"><tr><th>点</th><td>${s.score}（★ ${st.stars.join(' / ')}）</td></tr><tr><th>出した料理</th><td>${s.served} 品</td></tr><tr><th>帰ったお客さん</th><td>${s.missed} 人</td></tr></table>
+  $('res-body').innerHTML = `<h2>${n ? 'おつかれさま！' : 'もう一度！'}</h2><div class="bigstars">${starStr(n)}</div><div class="bigscore"><b id="res-score">0</b> 点</div>
+    <table class="keys"><tr><th>点</th><td>${s.score}（★ ${st.stars.join(' / ')}）</td></tr><tr><th>出した料理</th><td>${s.served} 品</td></tr><tr><th>いちばん長い連続</th><td>${s.bestStreak} 品</td></tr><tr><th>帰ったお客さん</th><td>${s.missed} 人</td></tr></table>
     ${n && s.stage + 1 < STAGES.length && prevStars === 0 ? '<p class="lead">次の店が開いた！</p>' : ''}`;
   $('b-res-next').disabled = !(s.stage + 1 < STAGES.length && unlocked(s.stage + 1));
-  setTimeout(() => show('result'), 1200);
+  setTimeout(() => { show('result'); countUp($('res-score'), s.score); }, 1200);
 }
+
+function countUp(el, to) { const t0 = performance.now(); const tick = () => { const k = Math.min(1, (performance.now() - t0) / 900); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) setTimeout(tick, 30); }; tick(); }
 
 // ---------- ループ ----------
 function frame(t) {

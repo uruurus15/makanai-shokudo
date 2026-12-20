@@ -16,7 +16,7 @@ export function itemName(it) {
 
 export function newGame(stageIdx = 0, seed = 1) {
   const st = STAGES[stageIdx];
-  const s = { stage: stageIdx, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, served: 0, missed: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], cells: {} };
+  const s = { stage: stageIdx, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], cells: {} };
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const ch = st.map[r][c];
     const t = ch === '.' ? { kind: 'floor' } : CRATES[ch] ? { kind: 'crate', ing: CRATES[ch] } : { kind: STATIONS[ch] || 'counter' };
@@ -26,7 +26,7 @@ export function newGame(stageIdx = 0, seed = 1) {
   // 出入り口に近い床からはじめる
   const fl = s.tiles.filter(t => t.kind === 'floor');
   const start = fl[Math.floor(fl.length / 2)];
-  s.p = { x: start.c * T + 12, y: start.r * T + 12, fx: 0, fy: 1, hold: null, chopping: false, walk: 0 };
+  s.p = { x: start.c * T + 12, y: start.r * T + 12, fx: 0, fy: 1, hold: null, chopping: false, walk: 0, dash: 0, dashCd: 0 };
   s.timeLeft = st.time * 60;
   return s;
 }
@@ -49,10 +49,14 @@ export function step(s, inp) {
   const p = s.p, st = STAGES[s.stage];
   // 動く
   let mx = ((inp & K.R) ? 1 : 0) - ((inp & K.L) ? 1 : 0), my = ((inp & K.D) ? 1 : 0) - ((inp & K.U) ? 1 : 0);
+  if (p.dashCd > 0) p.dashCd--;
+  const ft0 = facing(s), canChop = ft0 && ft0.kind === 'board' && ft0.item && !ft0.item.plate && ING[ft0.item.k].chop && ft0.item.st === 'raw';
+  if ((P & K.B) && !canChop && p.dashCd <= 0 && !(ft0 && ft0.kind === 'board')) { p.dash = 9; p.dashCd = 32; snd(s, 'dash'); fx(s, 'dash'); }
+  if (p.dash > 0) { p.dash--; if (!mx && !my) { mx = p.fx; my = p.fy; } }
   if (mx || my) {
     if (mx && my) { if (Math.abs(p.fx) > 0) { p.fx = 0; p.fy = my; } else { p.fx = mx; p.fy = 0; } } // 斜めは最後の向きと違う方を向く
     else { p.fx = mx; p.fy = my; }
-    const sp = 2.0 / (mx && my ? 1.41 : 1), R = 7;
+    const sp = (p.dash > 0 ? 4.6 : 2.0) / (mx && my ? 1.41 : 1), R = 7;
     if (mx) {
       const ex = p.x + mx * sp + mx * R;
       const b1 = solid(s, ex, p.y - R + 1), b2 = solid(s, ex, p.y + R - 1);
@@ -75,7 +79,7 @@ export function step(s, inp) {
   p.chopping = false;
   if ((inp & K.B) && ft && ft.kind === 'board' && ft.item && !ft.item.plate && ING[ft.item.k].chop && ft.item.st === 'raw' && !(mx || my)) {
     p.chopping = true; ft.t++;
-    if (ft.t % 18 === 1) snd(s, 'chop');
+    if (ft.t % 18 === 1) { snd(s, 'chop'); fx(s, 'chip', { c: ft.c, r: ft.r, k: ft.item.k }); }
     if (ft.t >= CHOP_TIME) { ft.item.st = 'chop'; ft.t = 0; snd(s, 'done'); fx(s, 'pop', { c: ft.c, r: ft.r }); }
   } else if ((P & K.B) && ft && ft.kind === 'board' && !ft.item) fx(s, 'msg', { text: 'まな板に切る材料をのせよう' });
   // 鍋・フライパン
@@ -86,13 +90,13 @@ export function step(s, inp) {
     t.t++;
     const cooked = it.st === 'cook' || it.st === 'soup';
     if (!cooked && t.t >= COOK[t.kind]) { it.st = it.k === 'tofu' ? 'soup' : 'cook'; t.t = 0; snd(s, 'done'); fx(s, 'pop', { c: t.c, r: t.r }); }
-    else if (cooked && t.t >= BURN[t.kind]) { it.st = 'burn'; t.t = 0; snd(s, 'burn'); fx(s, 'smoke', { c: t.c, r: t.r }); fx(s, 'msg', { text: `${ING[it.k].name}が焦げた！ 捨て場へ` }); }
+    else if (cooked && t.t >= BURN[t.kind]) { it.st = 'burn'; t.t = 0; snd(s, 'burn'); fx(s, 'smoke', { c: t.c, r: t.r }); fx(s, 'shake', { n: 6 }); fx(s, 'msg', { text: `${ING[it.k].name}が焦げた！ 捨て場へ` }); }
     else if (cooked && t.t === BURN[t.kind] - 150) snd(s, 'warn');
     if (t.t % 40 === 0) snd(s, t.kind === 'pot' ? 'boil' : 'sizzle');
   }
   // 注文
   for (const o of s.orders) o.left--;
-  for (const o of s.orders.filter(o => o.left <= 0)) { s.missed++; s.score = Math.max(0, s.score - 10); snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); }
+  for (const o of s.orders.filter(o => o.left <= 0)) { s.missed++; s.score = Math.max(0, s.score - 10); s.streak = 0; snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); fx(s, 'shake', { n: 8 }); fx(s, 'leave', { n: o.n }); }
   s.orders = s.orders.filter(o => o.left > 0);
   if (--s.nextOrder <= 0) {
     if (s.orders.length < MAX_ORDERS) newOrder(s);
@@ -146,7 +150,7 @@ export function interact(s) {
       return;
     case 'serve':
       if (!h || !h.plate || !h.parts.length) { say('料理をお皿にのせて出そう'); return; }
-      serve(s);
+      serve(s, t);
       return;
     case 'pot': case 'pan': {
       if (!h && t.item) { p.hold = t.item; t.item = null; t.t = 0; snd(s, 'pick'); return; }
@@ -183,7 +187,7 @@ export function interact(s) {
   }
 }
 
-function serve(s) {
+function serve(s, t) {
   const p = s.p, h = p.hold;
   const key = h.parts.slice().sort().join('|');
   // いちばん待っている（残りの短い）注文から合うものを探す
@@ -191,11 +195,13 @@ function serve(s) {
   if (!cand) { fx(s, 'msg', { text: 'その料理の注文は入っていない' }); snd(s, 'no'); return; }
   const rc = RECIPES[cand.id];
   const tip = Math.round(rc.value * 0.5 * (cand.left / cand.max));
-  s.score += rc.value + tip; s.served++;
+  s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
+  const bonus = s.streak >= 2 ? 4 * Math.min(s.streak - 1, 5) : 0;
+  s.score += rc.value + tip + bonus; s.served++;
   s.orders = s.orders.filter(o => o !== cand);
   p.hold = null;
-  snd(s, 'serve');
-  fx(s, 'served', { name: rc.name, pts: rc.value, tip });
+  snd(s, 'serve'); if (s.streak >= 2) snd(s, 'streak');
+  fx(s, 'served', { name: rc.name, pts: rc.value, tip, bonus, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id });
   if (!s.orders.length) s.nextOrder = Math.min(s.nextOrder, 60);
 }
 
