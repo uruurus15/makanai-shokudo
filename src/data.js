@@ -3,7 +3,7 @@ export const T = 24, COLS = 16, ROWS = 9, OX = 48, OY = 42, VW = 480, VH = 270;
 export const K = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32 }; // A=持つ・置く  B=切る
 
 // 地図の文字
-export const CRATES = { R: 'rice', N: 'nori', C: 'cucumber', F: 'fish', E: 'egg', T: 'tofu', G: 'onion', H: 'shrimp', M: 'tori' };
+export const CRATES = { R: 'rice', N: 'nori', C: 'cucumber', F: 'fish', E: 'egg', T: 'tofu', G: 'onion', H: 'shrimp', M: 'tori', K: 'daikon' };
 export const STATIONS = { '#': 'counter', B: 'board', P: 'pot', Y: 'pan', D: 'plates', S: 'serve', X: 'trash', Q: 'fry' };
 export const STOVE = { pot: true, pan: true, fry: true };
 
@@ -17,11 +17,12 @@ export const ING = {
   onion: { name: 'ねぎ', chop: true },
   shrimp: { name: 'エビ', cook: 'fry' },
   tori: { name: '鶏肉', cook: 'fry' },
+  daikon: { name: '大根', cook: 'pot' },
 };
 // 部品の名前（材料:状態）
 export const PART_NAME = {
   'rice:cook': 'ご飯', 'nori:raw': 'のり', 'cucumber:chop': '刻みきゅうり', 'fish:cook': '焼き魚', 'egg:cook': '卵焼き',
-  'tofu:chop': '角切り豆腐', 'tofu:soup': '味噌汁', 'onion:chop': '刻みねぎ', 'shrimp:cook': 'エビ天', 'tori:cook': '唐揚げ',
+  'tofu:chop': '角切り豆腐', 'tofu:soup': '味噌汁', 'onion:chop': '刻みねぎ', 'shrimp:cook': 'エビ天', 'tori:cook': '唐揚げ', 'daikon:cook': '煮大根',
 };
 export const CHOP_TIME = 150;           // 切るのにかかるフレーム
 export const COOK = { pot: 330, pan: 300, fry: 270 }; // 火が通るまで
@@ -42,6 +43,9 @@ export const RECIPES = {
   karaage:   { name: '唐揚げ', parts: ['tori:cook'], value: 24 },
   karatei:   { name: '唐揚げ定食', parts: ['rice:cook', 'tori:cook', 'tofu:soup'], value: 62 },
   hanamori:  { name: '花見の盛り合わせ', parts: ['shrimp:cook', 'tori:cook', 'egg:cook'], value: 66 },
+  furofuki:  { name: 'ふろふき大根', parts: ['daikon:cook', 'onion:chop'], value: 30 },
+  oden:      { name: 'おでん', parts: ['daikon:cook', 'egg:cook', 'tofu:chop'], value: 52 },
+  buridai:   { name: '魚大根定食', parts: ['rice:cook', 'daikon:cook', 'fish:cook'], value: 64 },
 };
 
 // ステージ: 16×9 の地図、出る料理と重み、時間、星の基準
@@ -146,6 +150,18 @@ export const STAGES = [
       'Q..............X',
       'P.....#..#.....Y',
       '#P#QQ#######Y#Y#',
+    ] },
+  { id: 8, name: '冬のおでん屋', sub: '大根をことこと煮込む', time: 210, interval: 14, pool: { furofuki: 3, oden: 3, buridai: 2, miso: 2, tamadon: 1, karaage: 1 }, stars: [160, 370, 600],
+    map: [
+      '#RR#KK#TT#GG#FF#',
+      'B..............S',
+      'B..............S',
+      'E....##..##....#',
+      'E....##..##....D',
+      'P..............D',
+      'P..............X',
+      'P.....#..#.....Y',
+      '#M#QQ#######Y#Y#',
     ] },
 ];
 export const PATIENCE = n => 2700 + n * 900; // フレーム（部品が多いほど長く待ってくれる）
