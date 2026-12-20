@@ -345,17 +345,19 @@ export function createRenderer(canvas) {
       g.fillStyle = `rgba(255,240,200,${k})`;
       for (let i = 0; i < 3; i++) { g.beginPath(); const x0 = 120 + i * 110; g.moveTo(x0, 0); g.lineTo(x0 + 40, 0); g.lineTo(x0 - 60, VH); g.lineTo(x0 - 120, VH); g.fill(); }
     } else if (s.stage === 2) { g.fillStyle = 'rgba(60,90,130,0.12)'; g.fillRect(0, 0, VW, VH); }
-    else if (s.stage === 4) { // 夜: 明かりのまわりだけ明るい
+    if (s.stage === 4 || s.outT > 0) { // 夜・停電: 明かりのまわりだけ明るい
+      const out = s.outT > 0, el = out ? 600 - s.outT : 0, fl = out && (el < 24 ? (el >> 2) % 2 === 0 : s.outT < 24 ? (s.outT >> 2) % 2 === 1 : false);
       if (!dark) { dark = document.createElement('canvas'); dark.width = VW; dark.height = VH; }
       const d = dark.getContext('2d');
-      d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, VW, VH); d.fillStyle = 'rgba(16,8,36,0.5)'; d.fillRect(0, 0, VW, VH);
+      d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, VW, VH); d.fillStyle = out ? (fl ? 'rgba(10,8,20,0.25)' : 'rgba(6,4,14,0.86)') : 'rgba(16,8,36,0.5)'; d.fillRect(0, 0, VW, VH);
       d.globalCompositeOperation = 'destination-out';
       const hole = (x, y, r, a) => { const gr = d.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.fillRect(x - r, y - r, r * 2, r * 2); };
-      hole(OX + s.p.x, OY + s.p.y, 70, 0.9);
+      hole(OX + s.p.x, OY + s.p.y, out ? 58 + Math.sin(f * 0.21) * 2 : 70, 0.95);
       for (const t of s.tiles) if ((t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry') && t.item && t.item.st !== 'burn') hole(OX + t.c * T + 12, OY + t.r * T + 9, 34 + Math.sin(f * 0.3 + t.c) * 2, 0.8);
       else if (t.kind === 'serve') hole(OX + t.c * T + 12, OY + t.r * T + 12, 40, 0.7);
-      for (let i = 0; i < 4; i++) hole(24, OY + 30 + i * 52, 40, 0.8);
+      if (!out) for (let i = 0; i < 4; i++) hole(24, OY + 30 + i * 52, 40, 0.8);
       g.drawImage(dark, 0, 0);
+      if (out) { const x = OX + s.p.x, y = OY + s.p.y - 14; g.fillStyle = '#5a3a20'; g.fillRect(x + 6, y + 2, 1, 4); g.fillStyle = 'rgba(255,210,120,0.95)'; g.fillRect(x + 4, y + 6, 5, 5); g.fillStyle = '#7a4a28'; g.fillRect(x + 4, y + 5, 5, 1); g.fillRect(x + 4, y + 11, 5, 1); }
     }
   }
 

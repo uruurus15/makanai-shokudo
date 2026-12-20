@@ -31,6 +31,8 @@ export function newGame(stageIdx = 0, seed = 1, daily = null, tools = {}) {
   // のら猫: 2店目から、1日に2回ほど裏口から入ってくる
   s.catAt = stageIdx >= 1 ? [0.25 + rnd(s) * 0.15, 0.6 + rnd(s) * 0.15] : [];
   s.cat = null; s.catSteal = 0; s.catShoo = 0;
+  // 停電: 3店目から1日1回、10秒ほど明かりが消える（お客さんも待ってくれるので待ち時間の減りは半分）
+  s.outAt = stageIdx >= 2 ? 0.68 + (Math.imul(seed | 0, 2654435761) >>> 0) % 1000 / 1000 * 0.12 : 2; s.outT = 0; s.outDone = false;
   return s;
 }
 export const tile = (s, c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? null : s.tiles[r * COLS + c];
@@ -98,8 +100,11 @@ export function step(s, inp) {
     else if (cooked && t.t === BURN[t.kind] - 150) snd(s, 'warn');
     if (t.t % 40 === 0) snd(s, t.kind === 'pot' ? 'boil' : 'sizzle');
   }
+  // 停電
+  if (!s.outDone && 1 - s.timeLeft / (st.time * 60) >= s.outAt) { s.outDone = true; s.outT = OUT_T; fx(s, 'outage', { on: true }); snd(s, 'warn'); }
+  if (s.outT > 0 && --s.outT === 0) { fx(s, 'outage', { on: false }); snd(s, 'done'); }
   // 注文
-  for (const o of s.orders) o.left--;
+  for (const o of s.orders) if (!(s.outT > 0 && s.f % 2)) o.left--;
   for (const o of s.orders.filter(o => o.left <= 0)) { if (o.grp) (s.grpMissed || (s.grpMissed = {}))[o.grp] = true; s.missed++; s.score = Math.max(0, s.score - (o.vip || o.kind === 'bento' ? 20 : 10)); s.streak = 0; snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); fx(s, 'shake', { n: 8 }); fx(s, 'leave', { n: o.n }); }
   s.orders = s.orders.filter(o => o.left > 0);
   { // 混雑時間
@@ -116,6 +121,7 @@ export function step(s, inp) {
   updateCat(s, st);
   if (--s.timeLeft <= 0) { s.timeLeft = 0; s.over = true; snd(s, 'end'); }
 }
+export const OUT_T = 600;
 // ---- のら猫 ----
 const CAT_SP = 1.15;
 const steal = t => (t.kind === 'counter' || t.kind === 'board') && t.item && !(t.item.plate && !t.item.parts.length) && t.item.st !== 'burn';

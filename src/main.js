@@ -194,6 +194,7 @@ function handleFx() {
     else if (e.t === 'catSteal') toast(`のら猫に「${e.name}」を取られた…`, 1800);
     else if (e.t === 'group') toast(`団体さま！「${e.name}」を2つ。両方出すとお礼 +30`, 2200);
     else if (e.t === 'vip') toast(`常連さんが来た！「${e.name}」を早めに。点が2倍`, 2000);
+    else if (e.t === 'outage') { if (e.on) banner('停電！', '手もとのちょうちんだけが頼り・お客さんも待ってくれる'); else toast('明かりがもどった', 1600); }
     else if (e.t === 'rush') { if (e.on) banner('混雑時間！', '注文が次々に来る・料理の点 1.5倍'); else toast('ひと息ついた。混雑がおさまった', 1800); }
     else if (e.t === 'served') { toast(`${e.name}　+${e.pts}${e.tip ? `　心づけ +${e.tip}` : ''}${e.bonus ? `　${e.streak}連続 +${e.bonus}` : ''}${e.rush ? `　混雑 +${e.rush}` : ''}${e.grp ? `　団体さま +${e.grp}` : ''}${e.bento ? `　お弁当 ${e.bento}` : ''}${e.bentoPts ? `　大口のお礼 +${e.bentoPts}` : ''}${e.vip ? `　常連さん +${e.vip}` : ''}`, 1600); const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('done'); setTimeout(() => el.remove(), 380); } }
     else if (e.t === 'miss') toast(`${e.name}のお客さんが帰ってしまった（-10）`, 2000);
