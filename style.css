@@ -82,3 +82,8 @@ h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; colo
 .stage.daily { grid-column: 1 / -1; background: linear-gradient(90deg, rgba(120,60,20,0.92), rgba(70,36,16,0.92)); border-color: #e8a040; }
 .stage.daily .no { font-size: 0.8em; }
 .stage.daily .nm small { font-size: 0.65em; opacity: 0.7; margin-left: 0.4em; }
+
+.ticket.kid { background: #fff8d8; box-shadow: 0 0 0 2px #e8c040, 0 2px 0 rgba(0,0,0,0.4); }
+.ticket.group { background: #e8eef8; box-shadow: 0 0 0 2px #5a7ab0, 0 2px 0 rgba(0,0,0,0.4); }
+.vtag.kid { background: #d89a20; }
+.vtag.grp { background: #3a5a9a; }

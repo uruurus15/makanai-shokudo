@@ -246,17 +246,21 @@ export function createRenderer(canvas) {
     const mood = gst.state === 'happy' ? 2 : gst.state === 'angry' ? 0 : gst.o.left / gst.o.max > 0.5 ? 2 : gst.o.left / gst.o.max > 0.25 ? 1 : 0;
     g.globalAlpha = gst.state === 'wait' ? 1 : Math.max(0, 1 - gst.t / 60);
     g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x, y + 9, 6, 2.5, 0, 0, 7); g.fill();
-    const vip = gst.o && gst.o.vip;
+    const vip = gst.o && gst.o.vip, kid = gst.o && gst.o.kind === 'kid', grp = gst.o && gst.o.kind === 'group';
+    if (kid) { g.save(); g.translate(x, y + 9); g.scale(0.75, 0.75); g.translate(-x, -(y + 9)); }
     if (vip && gst.state === 'wait') { const k = 0.25 + 0.15 * Math.sin(f * 0.15); g.fillStyle = `rgba(255,210,80,${k})`; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); }
-    g.fillStyle = vip ? '#d8a030' : CLOTH[h % CLOTH.length]; g.fillRect(x - 5, y - 1 + bob, 10, 10);
+    g.fillStyle = vip ? '#d8a030' : kid ? '#e8c040' : grp ? '#3a5a8a' : CLOTH[h % CLOTH.length]; g.fillRect(x - 5, y - 1 + bob, 10, 10);
+    if (grp) { g.fillStyle = '#e8e8f0'; g.fillRect(x - 1, y - 1 + bob, 2, 6); }
     if (vip) { g.fillStyle = '#8a2a2a'; g.fillRect(x - 5, y + 3 + bob, 10, 2); }
     g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(x, y - 5 + bob, 5, 0, 7); g.fill();
     g.fillStyle = HAIR[(h >> 4) % HAIR.length]; g.fillRect(x - 5, y - 10 + bob, 10, 3); g.fillRect(x + 3, y - 8 + bob, 2, 3);
     if (vip) { g.fillStyle = '#3a2a20'; g.fillRect(x - 7, y - 11 + bob, 14, 2); g.fillRect(x - 4, y - 14 + bob, 8, 3); }
+    if (kid) { g.fillStyle = '#e84a3a'; g.fillRect(x - 5, y - 11 + bob, 10, 2); g.fillRect(x - 6, y - 10 + bob, 3, 1); }
     g.fillStyle = '#3a2a20'; g.fillRect(x - 3, y - 6 + bob, 1, 1); g.fillRect(x - 1, y - 6 + bob, 1, 1);
     if (mood === 2) { g.fillRect(x - 3, y - 3 + bob, 3, 1); }
     else if (mood === 1) { g.fillRect(x - 3, y - 3 + bob, 2, 1); }
     else { g.fillRect(x - 3, y - 3 + bob, 3, 1); g.fillRect(x - 4, y - 2 + bob, 1, 1); g.fillStyle = '#e83a2a'; g.fillRect(x + 4, y - 12 + bob, 3, 1); g.fillRect(x + 5, y - 13 + bob, 1, 3); }
+    if (kid) g.restore();
     if (gst.state === 'wait') { // 頼んだ料理の吹き出し
       g.fillStyle = 'rgba(255,250,235,0.92)'; g.fillRect(x - 25, y - 14, 15, 13); g.fillRect(x - 11, y - 9, 2, 2);
       const rc = RECIPES[gst.id]; const [k, st] = rc.parts[rc.parts.length - 1].split(':');
