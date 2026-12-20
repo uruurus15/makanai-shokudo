@@ -67,6 +67,7 @@ const MAKE = {
   star: () => norm(mix(ring(mk(1.6), 1047, BELL, 0.5, 0, 0.6), ring(mk(1.6), 1319, BELL, 0.45, 0.1, 0.6), ring(mk(1.6), 1568, BELL, 0.4, 0.2, 0.7), ring(mk(1.6), 2093, BELL, 0.35, 0.3, 0.8)), 0.34),
   fryin: () => norm(mix(env(hp(noise(mk(0.9), 71), 3000), 0.004, 0.8, 1.2), env(bp(noise(mk(0.3), 72), 1200, 1.2), 0.002, 0.2)), 0.24),
   vip: () => norm(mix(ring(mk(1.0), 988, BELL, 0.8, 0, 0.35), ring(mk(1.0), 1319, BELL, 0.6, 0.1, 0.3)), 0.2),
+  cat: () => norm(mix(ring(mk(0.6), 2349, BELL, 0.6, 0, 0.06), ring(mk(0.6), 2349, BELL, 0.5, 0.08, 0.06), ring(mk(0.6), 2637, BELL, 0.4, 0.16, 0.08)), 0.14),
   rush: () => norm(mix(ring(mk(0.9), 660, BELL, 0.9, 0, 0.3), ring(mk(0.9), 880, BELL, 0.7, 0.12, 0.26), ring(mk(0.9), 660, BELL, 0.6, 0.24, 0.22)), 0.22),
   start: () => norm(mix(ring(mk(0.8), 784, BELL, 0.5, 0, 0.3), ring(mk(0.8), 1175, BELL, 0.5, 0.18, 0.35)), 0.3),
 };

@@ -189,6 +189,9 @@ function handleFx() {
     else if (e.t === 'msg') toast(e.text);
     else if (e.t === 'kid') toast(`子どもが来た！「${e.name}」。待てないけど、早いと心づけがたっぷり`, 2000);
     else if (e.t === 'bento') toast(`お弁当の大口注文！「${e.name}」を${e.n}つ。待ってもらえるのは長め、全部出すと大きなお礼`, 2600);
+    else if (e.t === 'catIn') toast('のら猫が入ってきた！ 台の上の料理をねらっている。近づいて追い払おう', 2200);
+    else if (e.t === 'catShoo') toast('のら猫を追い払った +5', 1200);
+    else if (e.t === 'catSteal') toast(`のら猫に「${e.name}」を取られた…`, 1800);
     else if (e.t === 'group') toast(`団体さま！「${e.name}」を2つ。両方出すとお礼 +30`, 2200);
     else if (e.t === 'vip') toast(`常連さんが来た！「${e.name}」を早めに。点が2倍`, 2000);
     else if (e.t === 'rush') { if (e.on) banner('混雑時間！', '注文が次々に来る・料理の点 1.5倍'); else toast('ひと息ついた。混雑がおさまった', 1800); }

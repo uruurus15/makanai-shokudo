@@ -28,6 +28,9 @@ export function newGame(stageIdx = 0, seed = 1, daily = null, tools = {}) {
   const start = fl[Math.floor(fl.length / 2)];
   s.p = { x: start.c * T + 12, y: start.r * T + 12, fx: 0, fy: 1, hold: null, chopping: false, walk: 0, dash: 0, dashCd: 0 };
   s.timeLeft = st.time * 60;
+  // のら猫: 2店目から、1日に2回ほど裏口から入ってくる
+  s.catAt = stageIdx >= 1 ? [0.25 + rnd(s) * 0.15, 0.6 + rnd(s) * 0.15] : [];
+  s.cat = null; s.catSteal = 0; s.catShoo = 0;
   return s;
 }
 export const tile = (s, c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? null : s.tiles[r * COLS + c];
@@ -110,8 +113,62 @@ export function step(s, inp) {
     const elapsed = 1 - s.timeLeft / (st.time * 60);
     s.nextOrder = Math.round(st.interval * 60 * (1 - elapsed * 0.25) * (s.orders.length <= 1 ? 0.5 : 1) * (s.rush ? 0.6 : 1));
   }
+  updateCat(s, st);
   if (--s.timeLeft <= 0) { s.timeLeft = 0; s.over = true; snd(s, 'end'); }
 }
+// ---- のら猫 ----
+const CAT_SP = 1.15;
+const steal = t => (t.kind === 'counter' || t.kind === 'board') && t.item && !(t.item.plate && !t.item.parts.length) && t.item.st !== 'burn';
+function catPath(s, c0, r0, goal) { // 床だけを通る幅優先。goal(c, r) が真の床に着くまでの道
+  const prev = new Map(), key = (c, r) => r * COLS + c, q = [[c0, r0]]; prev.set(key(c0, r0), -1);
+  while (q.length) {
+    const [c, r] = q.shift();
+    if (goal(c, r)) { const out = []; let k = key(c, r); while (k !== -1) { out.unshift([k % COLS, Math.floor(k / COLS)]); k = prev.get(k); } return out; }
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const t = tile(s, c + dc, r + dr); if (t && t.kind === 'floor' && !prev.has(key(c + dc, r + dr))) { prev.set(key(c + dc, r + dr), key(c, r)); q.push([c + dc, r + dr]); } }
+  }
+  return null;
+}
+function updateCat(s, st) {
+  const el = 1 - s.timeLeft / (st.time * 60);
+  if (!s.cat && s.catAt.length && el >= s.catAt[0]) {
+    s.catAt.shift();
+    // 料理人からいちばん遠い床から出てくる
+    let best = null, bd = -1;
+    for (const t of s.tiles) if (t.kind === 'floor') { const d = Math.hypot(t.c * T + 12 - s.p.x, t.r * T + 12 - s.p.y); if (d > bd) { bd = d; best = t; } }
+    if (best) { s.cat = { x: best.c * T + 12, y: best.r * T + 12, c: best.c, r: best.r, mode: 'seek', t: 0, path: null, tgt: null, face: 1, life: 60 * 22 }; fx(s, 'catIn', { x: s.cat.x, y: s.cat.y }); snd(s, 'cat'); }
+  }
+  const k = s.cat; if (!k) return;
+  k.t++; k.life--;
+  const p = s.p;
+  if (k.mode !== 'run' && Math.hypot(p.x - k.x, p.y - k.y) < 16) { k.mode = 'run'; k.t = 0; k.path = null; s.catShoo++; s.score += 5; fx(s, 'catShoo', { x: k.x, y: k.y }); snd(s, 'cat'); }
+  if (k.mode === 'seek') {
+    if (k.tgt && !steal(k.tgt)) { k.tgt = null; k.path = null; }
+    if (!k.path || k.t % 30 === 0) {
+      const c = Math.floor(k.x / T), r = Math.floor(k.y / T);
+      const near = (cc, rr) => { for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const t = tile(s, cc + dc, rr + dr); if (t && steal(t)) return t; } return null; };
+      const path = catPath(s, c, r, (cc, rr) => !!near(cc, rr));
+      if (path) { k.path = path; const [lc, lr] = path[path.length - 1]; k.tgt = near(lc, lr); } else { k.path = null; k.tgt = null; }
+    }
+    if (k.path && k.path.length) {
+      const [nc, nr] = k.path[0], tx = nc * T + 12, ty = nr * T + 12, dx = tx - k.x, dy = ty - k.y, d = Math.hypot(dx, dy);
+      if (d < 1.2) { k.x = tx; k.y = ty; k.path.shift(); if (!k.path.length && k.tgt) { k.mode = 'eye'; k.t = 0; fx(s, 'catEye', { x: k.x, y: k.y }); } }
+      else { k.x += dx / d * CAT_SP; k.y += dy / d * CAT_SP; if (Math.abs(dx) > 0.3) k.face = Math.sign(dx); }
+    }
+    if (k.life <= 0) { k.mode = 'run'; k.t = 0; }
+  } else if (k.mode === 'eye') { // ねらっている（ここで追い払えば間に合う）
+    if (!k.tgt || !steal(k.tgt)) { k.mode = 'seek'; k.path = null; k.t = 0; }
+    else if (k.t >= 75) {
+      const it = k.tgt.item; k.tgt.item = null; k.tgt.t = 0; s.catSteal++;
+      fx(s, 'catSteal', { x: k.tgt.c * T + 12, y: k.tgt.r * T + 12, name: itemName(it) }); snd(s, 'burn');
+      k.mode = 'run'; k.t = 0; k.got = it.plate ? 'plate' : it.k;
+    }
+  } else if (k.mode === 'run') {
+    if (k.t === 1) k.face = k.x < p.x ? -1 : 1;
+    k.x += k.face * 2.2; k.y += Math.sin(k.t * 0.5) * 0.4;
+    if (k.t > 40) { fx(s, 'catOut', { x: k.x, y: k.y }); s.cat = null; }
+  }
+}
+
 
 export const RUSH = [0.45, 0.65], RUSH_MUL = 1.5, VIP_P = 0.16, KID_P = 0.12, GROUP_P = 0.09, GROUP_BONUS = 30;
 let orderSeq = 0;

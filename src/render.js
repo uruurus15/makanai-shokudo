@@ -180,6 +180,22 @@ export function createRenderer(canvas) {
     // 向いている台
     const ft = s.over ? null : facing(s);
     if (ft) { g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1; g.strokeRect(OX + ft.c * T + 0.5, OY + ft.r * T + 0.5, T - 1, T - 1); }
+    // のら猫
+    if (s.cat) {
+      const k = s.cat, x = Math.round(OX + k.x), y = Math.round(OY + k.y), fc = k.face || 1, run = k.mode === 'run', step = Math.floor(f / 6) % 2;
+      g.save(); if (run) g.globalAlpha = Math.max(0.15, 1 - k.t / 40);
+      g.fillStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.ellipse(x, y + 6, 8, 2.5, 0, 0, 6.28); g.fill();
+      g.fillStyle = '#e8a050'; g.fillRect(x - 6, y - 2, 11, 6); // 胴
+      g.fillStyle = '#c47a34'; g.fillRect(x - 4, y - 2, 2, 6); g.fillRect(x, y - 2, 2, 6);
+      g.fillStyle = '#e8a050'; g.fillRect(x - 6 + (step ? 1 : 0), y + 4, 2, 3); g.fillRect(x + 3 - (step ? 1 : 0), y + 4, 2, 3);
+      const hx = x + fc * 6; g.fillRect(hx - 3, y - 6, 7, 6); // 頭
+      g.fillRect(hx - 3, y - 8, 2, 2); g.fillRect(hx + 2, y - 8, 2, 2); // 耳
+      const tw = Math.sin(f * 0.15) * 2; g.fillStyle = '#c47a34'; g.fillRect(x - fc * 8 - 1, y - 5 + tw, 2, 6); // しっぽ
+      g.fillStyle = k.mode === 'eye' ? '#ffe040' : '#2a1a10'; g.fillRect(hx - 2 + (fc > 0 ? 1 : 0), y - 4, 1, 1); g.fillRect(hx + 1 + (fc > 0 ? 1 : 0), y - 4, 1, 1);
+      if (k.got) { g.fillStyle = '#f4f0e8'; g.fillRect(hx + fc * 3 - 1, y - 2, 4, 3); }
+      if (k.mode === 'eye') { const a = Math.min(1, k.t / 75); g.fillStyle = '#fff'; g.fillRect(x - 9, y - 16, 18, 3); g.fillStyle = '#ff6040'; g.fillRect(x - 9, y - 16, Math.round(18 * a), 3); g.fillStyle = '#ffe040'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.fillText('!', x, y - 18); }
+      g.restore();
+    }
     // 料理人
     drawChef(s);
     // 湯気
