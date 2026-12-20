@@ -89,9 +89,21 @@ export function step(s, inp) {
   } else if ((P & K.B) && ft && ft.kind === 'board' && !ft.item) fx(s, 'msg', { text: 'まな板に切る材料をのせよう' });
   // 鍋・フライパン
   for (const t of s.tiles) {
-    if (!STOVE[t.kind] || !t.item || t.item.plate) continue;
+    if (!STOVE[t.kind]) continue;
+    if (t.fire) { // 火事: 手ぶらで叩いて消す。長く放っておくと隣のこんろに移る
+      t.fire.t++;
+      if (t.fire.t % 30 === 0) snd(s, 'fire');
+      if (t.fire.t === FIRE_SPREAD) for (const u of s.tiles) if (STOVE[u.kind] && !u.fire && Math.abs(u.c - t.c) + Math.abs(u.r - t.r) === 1) { u.fire = { hp: FIRE_HP, t: 0 }; if (u.item && !u.item.plate) u.item.st = 'burn'; s.fires = (s.fires || 0) + 1; fx(s, 'fire', { c: u.c, r: u.r }); fx(s, 'msg', { text: '火がとなりに移った！' }); }
+      continue;
+    }
+    if (!t.item || t.item.plate) continue;
     const it = t.item;
-    if (it.st === 'burn') continue;
+    if (it.st === 'burn') {
+      it.burnT = (it.burnT || 0) + 1;
+      if (it.burnT === FIRE_AFTER - 120) fx(s, 'msg', { text: `${t.kind === 'pot' ? '鍋' : t.kind === 'fry' ? '揚げ鍋' : 'フライパン'}から煙が！ 早く捨て場へ` });
+      if (it.burnT >= FIRE_AFTER) { t.fire = { hp: FIRE_HP, t: 0 }; s.fires = (s.fires || 0) + 1; snd(s, 'fire'); fx(s, 'fire', { c: t.c, r: t.r }); fx(s, 'shake', { n: 8 }); fx(s, 'msg', { text: '火が出た！ 手ぶらで何度か叩いて消そう' }); }
+      continue;
+    }
     t.t++;
     const cooked = it.st === 'cook' || it.st === 'soup';
     if (!cooked && s.tools.pot && s.f % 7 === 0) t.t++;
@@ -226,11 +238,18 @@ function canAddToPlate(plate, it) {
 }
 function addToPlate(s, plate, it) { plate.parts.push(partId(it)); plate.parts.sort(); snd(s, 'plate'); }
 
+const FIRE_AFTER = 300, FIRE_HP = 4, FIRE_SPREAD = 600;
 export function interact(s) {
   const p = s.p, t = facing(s);
   if (!t) return;
   const h = p.hold;
   const say = text => fx(s, 'msg', { text });
+  if (t.fire) {
+    if (h) { say('火が出ている！ 手ぶらで叩いて消そう'); snd(s, 'no'); return; }
+    t.fire.hp--; snd(s, 'pat'); fx(s, 'pat', { c: t.c, r: t.r });
+    if (t.fire.hp <= 0) { t.fire = null; t.item = null; t.t = 0; s.firesOut = (s.firesOut || 0) + 1; snd(s, 'trash'); fx(s, 'smoke', { c: t.c, r: t.r }); fx(s, 'msg', { text: '火を消した！' }); }
+    return;
+  }
   switch (t.kind) {
     case 'crate':
       if (!h) { p.hold = { k: t.ing, st: 'raw' }; snd(s, 'pick'); }

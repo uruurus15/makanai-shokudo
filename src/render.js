@@ -145,6 +145,8 @@ export function createRenderer(canvas) {
         const gst = guests.get(e.n); if (gst) { gst.state = 'happy'; gst.t = 0; }
       }
       else if (e.t === 'leave') { const gst = guests.get(e.n); if (gst) { gst.state = 'angry'; gst.t = 0; } }
+      else if (e.t === 'fire') { for (let i = 0; i < 14; i++) steam.push({ x: OX + e.c * T + 4 + Math.random() * 16, y: OY + e.r * T + 6, vy: -0.5 - Math.random() * 0.5, life: 50 + Math.random() * 30, col: '40,36,36' }); }
+      else if (e.t === 'pat') { for (let i = 0; i < 6; i++) steam.push({ x: OX + e.c * T + 6 + Math.random() * 12, y: OY + e.r * T + 4, vy: -0.6 - Math.random() * 0.3, life: 26, col: '120,110,100' }); }
       else if (e.t === 'smoke') for (let i = 0; i < 10; i++) steam.push({ x: OX + e.c * T + 8 + Math.random() * 8, y: OY + e.r * T + 6, vy: -0.3 - Math.random() * 0.4, life: 60 + Math.random() * 30, col: '60,56,56' });
     }
   }
@@ -161,6 +163,17 @@ export function createRenderer(canvas) {
     for (const t of s.tiles) {
       if (t.kind === 'floor') continue;
       const x = OX + t.c * T, y = OY + t.r * T, cx = x + 12, cy = y + 9;
+      if (t.fire) { // 火事の炎（ゆらぐ三角を重ねる）と、残りの叩く回数
+        const gl = g.createRadialGradient(cx, cy, 2, cx, cy, 26); gl.addColorStop(0, 'rgba(255,150,50,0.45)'); gl.addColorStop(1, 'rgba(255,150,50,0)'); g.fillStyle = gl; g.fillRect(cx - 26, cy - 26, 52, 52);
+        for (let i = 0; i < 5; i++) {
+          const ph = f * 0.25 + i * 1.3 + t.c, hgt = 10 + Math.sin(ph) * 3 + (i % 2) * 3, bx = x + 3 + i * 4.5;
+          g.fillStyle = i % 2 ? '#ffb030' : '#e8501e'; g.beginPath(); g.moveTo(bx - 3, cy + 6); g.quadraticCurveTo(bx + Math.sin(ph * 1.3) * 2, cy + 6 - hgt * 0.6, bx + Math.sin(ph) * 1.5, cy + 6 - hgt); g.quadraticCurveTo(bx + 2, cy + 1, bx + 3, cy + 6); g.fill();
+        }
+        g.fillStyle = '#fff0a0'; for (let i = 0; i < 3; i++) g.fillRect(x + 7 + i * 5, cy + 2 - ((f + i * 5) % 6), 2, 3);
+        if (f % 5 === 0) steam.push({ x: cx - 6 + Math.random() * 12, y: cy - 10, vy: -0.6, life: 50, col: '40,36,36' });
+        for (let i = 0; i < t.fire.hp; i++) { g.fillStyle = '#fff'; g.fillRect(x + 4 + i * 5, y - 5, 3, 3); g.fillStyle = '#e8501e'; g.fillRect(x + 5 + i * 5, y - 4, 1, 1); }
+        continue;
+      }
       if (t.item) {
         if (t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry') {
           const it = t.item;
