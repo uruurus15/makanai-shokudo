@@ -10,6 +10,7 @@ const THEME = [
   { floor: ['#9aa6a8', '#8e9a9c'], wall: '#36404a', top: '#dfe4e2', edge: '#9aa4a8' },   // 雨
   { floor: ['#b89a7a', '#ac8e6e'], wall: '#4a3226', top: '#e8d8bc', edge: '#a48462' },   // 細長い
   { floor: ['#8a5a4a', '#7e4e40'], wall: '#2a1a24', top: '#f0d8b0', edge: '#b07a50' },   // 祭り
+  { floor: ['#a88a6a', '#9c7e60'], wall: '#1e2a3a', top: '#ece4d4', edge: '#8a7a6a' },   // 年越し
 ];
 
 // 料理の小さな絵（中心 x,y、だいたい 12px）
@@ -40,6 +41,8 @@ export function drawItem(g, it, x, y, sc = 1) {
     case 'tofu:chop': g.fillStyle = '#f4f2ea'; for (let i = 0; i < 4; i++) g.fillRect(-5 + (i % 2) * 6, -4 + Math.floor(i / 2) * 5, 4, 4); g.fillStyle = '#d8d4c8'; g.fillRect(-5, -1, 4, 1); g.fillRect(1, 4, 4, 1); break;
     case 'tofu:soup': g.fillStyle = '#5a2a1a'; g.beginPath(); g.ellipse(0, 1, 6, 4, 0, 0, 7); g.fill(); g.fillStyle = '#c88a48'; g.beginPath(); g.ellipse(0, 0, 4.5, 2.5, 0, 0, 7); g.fill(); g.fillStyle = '#f8f4ea'; g.fillRect(-2, -1, 2, 2); g.fillRect(1, 0, 2, 2); break;
     case 'onion:raw': g.fillStyle = '#4aa040'; g.fillRect(-1, -6, 2, 9); g.fillRect(1, -5, 1, 6); g.fillStyle = '#f0f0e0'; g.fillRect(-1, 3, 3, 3); break;
+    case 'shrimp:raw': g.fillStyle = '#e88a7a'; g.beginPath(); g.arc(0, 0, 4.5, 0.6, 5.2); g.lineWidth = 3; g.strokeStyle = '#e88a7a'; g.stroke(); g.fillStyle = '#f0b0a0'; g.fillRect(-1, -4, 2, 1); g.fillStyle = '#d0503a'; g.fillRect(3, -4, 3, 2); break;
+    case 'shrimp:cook': g.fillStyle = '#e8b048'; g.beginPath(); g.ellipse(-1, 0, 6, 3.2, -0.3, 0, 7); g.fill(); g.fillStyle = '#f8d880'; g.fillRect(-4, -2, 2, 1); g.fillRect(0, -1, 2, 1); g.fillRect(-2, 1, 2, 1); g.fillStyle = '#d0503a'; g.fillRect(4, -4, 3, 2); break;
     case 'onion:chop': for (let i = 0; i < 5; i++) { g.fillStyle = '#5ab048'; g.beginPath(); g.arc(-4 + i * 2, (i % 2) * 2 - 1, 1.6, 0, 7); g.fill(); } break;
     default: g.fillStyle = '#fff'; g.fillRect(-3, -3, 6, 6);
   }
@@ -89,6 +92,12 @@ export function createRenderer(canvas) {
         b.fillStyle = '#e8c890'; b.fillRect(x + 3, y + 3, T - 6, T - 10);
         b.fillStyle = '#c8a060'; b.fillRect(x + 3, y + T - 8, T - 6, 1);
         b.fillStyle = '#b8b8c0'; b.fillRect(x + T - 7, y + 4, 2, 8); b.fillStyle = '#4a3a2a'; b.fillRect(x + T - 7, y + 12, 2, 3);
+        break;
+      case 'fry':
+        b.fillStyle = '#5a5a62'; b.fillRect(x + 2, y + 2, T - 4, T - 8);
+        b.fillStyle = '#2a2a2e'; b.fillRect(x + 3, y + 3, T - 6, T - 10);
+        b.fillStyle = '#8a6a2a'; b.fillRect(x + 4, y + 4, T - 8, T - 12);
+        b.fillStyle = '#9a9aa2'; b.fillRect(x + T - 4, y + 6, 3, 2);
         break;
       case 'pot': case 'pan':
         b.fillStyle = '#3a3a40'; b.fillRect(x + 2, y + 2, T - 4, T - 8);
@@ -144,10 +153,11 @@ export function createRenderer(canvas) {
       if (t.kind === 'floor') continue;
       const x = OX + t.c * T, y = OY + t.r * T, cx = x + 12, cy = y + 9;
       if (t.item) {
-        if (t.kind === 'pot' || t.kind === 'pan') {
+        if (t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry') {
           const it = t.item;
           if (it.st !== 'burn') flames(cx, cy, f + t.c * 7);
           if (t.kind === 'pot') { g.fillStyle = '#8a8a92'; g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill(); g.fillStyle = it.st === 'burn' ? '#3a2a20' : it.k === 'tofu' ? (it.st === 'soup' ? '#b07840' : '#c8a878') : '#e8e4d8'; g.beginPath(); g.arc(cx, cy, 4.5, 0, 7); g.fill(); if (it.k === 'tofu') { g.fillStyle = '#f8f4ea'; g.fillRect(cx - 2, cy - 1, 2, 2); g.fillRect(cx + 1, cy, 2, 2); } }
+          else if (t.kind === 'fry') { g.fillStyle = it.st === 'burn' ? '#5a3a1a' : '#d8a030'; g.fillRect(x + 4, y + 4, T - 8, T - 12); for (let i = 0; i < 4; i++) { const ph = (f * 0.25 + i * 1.7 + t.c) % 6; g.fillStyle = 'rgba(255,240,180,0.85)'; g.fillRect(x + 6 + ((i * 5 + t.r * 3) % 12), y + 5 + Math.floor(ph), 1, 1); } drawItem(g, it, cx, cy, 0.9); }
           else { g.fillStyle = '#2a2a2e'; g.beginPath(); g.arc(cx, cy, 6.5, 0, 7); g.fill(); g.fillRect(cx + 5, cy - 1, 6, 2); drawItem(g, it, cx, cy, 0.85); }
           // 湯気・煙
           if (it.st !== 'burn' && f % 14 === 0) steam.push({ x: cx - 3 + Math.random() * 6, y: cy - 4, vy: -0.4, life: 40, col: '255,255,255' });
@@ -259,6 +269,10 @@ export function createRenderer(canvas) {
       g.fillStyle = 'rgba(170,200,230,0.55)';
       for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x -= 0.5; if (d.y > VH) { drops.splice(i, 1); continue; } g.fillRect(Math.round(d.x), Math.round(d.y), 1, 4); }
     }
+    if (s.stage === 5) { // 年越し: 左の外に雪
+      if (f % 3 === 0) drops.push({ x: Math.random() * 46, y: -4, v: 0.5 + Math.random() * 0.5, snow: true });
+      for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x += Math.sin((d.y + i) * 0.05) * 0.3; if (d.y > VH) { drops.splice(i, 1); continue; } g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(Math.round(d.x), Math.round(d.y), 2, 2); }
+    }
     if (s.stage === 4) { // 祭り: 左右にちょうちん
       for (let i = 0; i < 4; i++) {
         const y = OY + 30 + i * 52, sw = Math.sin(f * 0.03 + i) * 1.5;
@@ -289,7 +303,7 @@ export function createRenderer(canvas) {
       d.globalCompositeOperation = 'destination-out';
       const hole = (x, y, r, a) => { const gr = d.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.fillRect(x - r, y - r, r * 2, r * 2); };
       hole(OX + s.p.x, OY + s.p.y, 70, 0.9);
-      for (const t of s.tiles) if ((t.kind === 'pot' || t.kind === 'pan') && t.item && t.item.st !== 'burn') hole(OX + t.c * T + 12, OY + t.r * T + 9, 34 + Math.sin(f * 0.3 + t.c) * 2, 0.8);
+      for (const t of s.tiles) if ((t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry') && t.item && t.item.st !== 'burn') hole(OX + t.c * T + 12, OY + t.r * T + 9, 34 + Math.sin(f * 0.3 + t.c) * 2, 0.8);
       else if (t.kind === 'serve') hole(OX + t.c * T + 12, OY + t.r * T + 12, 40, 0.7);
       for (let i = 0; i < 4; i++) hole(24, OY + 30 + i * 52, 40, 0.8);
       g.drawImage(dark, 0, 0);

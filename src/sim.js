@@ -1,5 +1,5 @@
 // sim.js — 厨房の中身（60Hz 固定・DOM 非依存）
-import { T, COLS, ROWS, K, CRATES, STATIONS, ING, PART_NAME, CHOP_TIME, COOK, BURN, RECIPES, STAGES, PATIENCE, MAX_ORDERS } from './data.js';
+import { STOVE, T, COLS, ROWS, K, CRATES, STATIONS, ING, PART_NAME, CHOP_TIME, COOK, BURN, RECIPES, STAGES, PATIENCE, MAX_ORDERS } from './data.js';
 export { K };
 
 function rnd(s) { let t = (s.seed += 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -84,7 +84,7 @@ export function step(s, inp) {
   } else if ((P & K.B) && ft && ft.kind === 'board' && !ft.item) fx(s, 'msg', { text: 'まな板に切る材料をのせよう' });
   // 鍋・フライパン
   for (const t of s.tiles) {
-    if ((t.kind !== 'pot' && t.kind !== 'pan') || !t.item || t.item.plate) continue;
+    if (!STOVE[t.kind] || !t.item || t.item.plate) continue;
     const it = t.item;
     if (it.st === 'burn') continue;
     t.t++;
@@ -152,7 +152,7 @@ export function interact(s) {
       if (!h || !h.plate || !h.parts.length) { say('料理をお皿にのせて出そう'); return; }
       serve(s, t);
       return;
-    case 'pot': case 'pan': {
+    case 'pot': case 'pan': case 'fry': {
       if (!h && t.item) { p.hold = t.item; t.item = null; t.t = 0; snd(s, 'pick'); return; }
       if (h && h.plate && t.item) {
         if (canAddToPlate(h, t.item)) { addToPlate(s, h, t.item); t.item = null; t.t = 0; }
@@ -160,9 +160,9 @@ export function interact(s) {
         return;
       }
       if (h && !h.plate && !t.item) {
-        const ok = t.kind === 'pot' ? ((h.k === 'rice' && h.st === 'raw') || (h.k === 'tofu' && h.st === 'chop')) : ((h.k === 'fish' || h.k === 'egg') && h.st === 'raw');
-        if (ok) { t.item = h; p.hold = null; t.t = 0; snd(s, t.kind === 'pot' ? 'potin' : 'panin'); }
-        else say(t.kind === 'pot' ? '鍋で煮るのは米と、切った豆腐' : 'フライパンで焼くのは魚と卵');
+        const ok = t.kind === 'pot' ? ((h.k === 'rice' && h.st === 'raw') || (h.k === 'tofu' && h.st === 'chop')) : t.kind === 'fry' ? (h.k === 'shrimp' && h.st === 'raw') : ((h.k === 'fish' || h.k === 'egg') && h.st === 'raw');
+        if (ok) { t.item = h; p.hold = null; t.t = 0; snd(s, t.kind === 'pot' ? 'potin' : t.kind === 'fry' ? 'fryin' : 'panin'); }
+        else say(t.kind === 'pot' ? '鍋で煮るのは米と、切った豆腐' : t.kind === 'fry' ? '揚げ鍋で揚げるのはエビ' : 'フライパンで焼くのは魚と卵');
         return;
       }
       if (h && t.item) say('鍋がふさがっている');

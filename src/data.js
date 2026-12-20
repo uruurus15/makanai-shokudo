@@ -3,8 +3,9 @@ export const T = 24, COLS = 16, ROWS = 9, OX = 48, OY = 42, VW = 480, VH = 270;
 export const K = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32 }; // A=持つ・置く  B=切る
 
 // 地図の文字
-export const CRATES = { R: 'rice', N: 'nori', C: 'cucumber', F: 'fish', E: 'egg', T: 'tofu', G: 'onion' };
-export const STATIONS = { '#': 'counter', B: 'board', P: 'pot', Y: 'pan', D: 'plates', S: 'serve', X: 'trash' };
+export const CRATES = { R: 'rice', N: 'nori', C: 'cucumber', F: 'fish', E: 'egg', T: 'tofu', G: 'onion', H: 'shrimp' };
+export const STATIONS = { '#': 'counter', B: 'board', P: 'pot', Y: 'pan', D: 'plates', S: 'serve', X: 'trash', Q: 'fry' };
+export const STOVE = { pot: true, pan: true, fry: true };
 
 export const ING = {
   rice: { name: '米', cook: 'pot' },
@@ -14,15 +15,16 @@ export const ING = {
   egg: { name: '卵', cook: 'pan' },
   tofu: { name: '豆腐', chop: true, potAfterChop: true },
   onion: { name: 'ねぎ', chop: true },
+  shrimp: { name: 'エビ', cook: 'fry' },
 };
 // 部品の名前（材料:状態）
 export const PART_NAME = {
   'rice:cook': 'ご飯', 'nori:raw': 'のり', 'cucumber:chop': '刻みきゅうり', 'fish:cook': '焼き魚', 'egg:cook': '卵焼き',
-  'tofu:chop': '角切り豆腐', 'tofu:soup': '味噌汁', 'onion:chop': '刻みねぎ',
+  'tofu:chop': '角切り豆腐', 'tofu:soup': '味噌汁', 'onion:chop': '刻みねぎ', 'shrimp:cook': 'エビ天',
 };
 export const CHOP_TIME = 150;           // 切るのにかかるフレーム
-export const COOK = { pot: 330, pan: 300 }; // 火が通るまで
-export const BURN = { pot: 840, pan: 600 }; // 火が通ってから焦げるまで
+export const COOK = { pot: 330, pan: 300, fry: 270 }; // 火が通るまで
+export const BURN = { pot: 840, pan: 600, fry: 560 }; // 火が通ってから焦げるまで
 
 export const RECIPES = {
   onigiri:   { name: 'おにぎり', parts: ['rice:cook', 'nori:raw'], value: 20 },
@@ -33,6 +35,9 @@ export const RECIPES = {
   miso:      { name: '味噌汁', parts: ['tofu:soup', 'onion:chop'], value: 32 },
   tamadon:   { name: '玉子丼', parts: ['rice:cook', 'egg:cook', 'onion:chop'], value: 44 },
   teishoku:  { name: '焼き魚定食', parts: ['rice:cook', 'fish:cook', 'tofu:soup'], value: 58 },
+  ebiten:    { name: 'エビ天', parts: ['shrimp:cook'], value: 24 },
+  tendon:    { name: '天丼', parts: ['rice:cook', 'shrimp:cook'], value: 40 },
+  tenmori:   { name: '天ぷら定食', parts: ['rice:cook', 'shrimp:cook', 'tofu:soup'], value: 60 },
 };
 
 // ステージ: 16×9 の地図、出る料理と重み、時間、星の基準
@@ -96,6 +101,18 @@ export const STAGES = [
       '#..............X',
       'Y......##......Y',
       '#Y#NN######CC#Y#',
+    ] },
+  { id: 6, name: '年越しの台所', sub: '揚げ鍋でエビ天・天丼', time: 210, interval: 15, pool: { tendon: 3, ebiten: 2, tenmori: 2, miso: 2, onigiri: 2, teishoku: 1 }, stars: [115, 260, 420],
+    map: [
+      '#RR#HH#TT#GG#FF#',
+      'B..............S',
+      'B..............S',
+      '#...##....##...#',
+      'Q...##....##...D',
+      'Q..............D',
+      '#..............X',
+      'P.......##.....Y',
+      '#P#NN#########Y#',
     ] },
 ];
 export const PATIENCE = n => 2700 + n * 900; // フレーム（部品が多いほど長く待ってくれる）

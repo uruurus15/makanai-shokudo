@@ -34,13 +34,22 @@ function plan(s, reserved) {
   // 手に何か持っていたら置く／捨てる
   if (s.p.hold) { if (s.p.hold.plate) steps.push(...actAt(() => near(s, tilesOf(s, 'counter', t => !t.item)))); else steps.push(...actAt(() => near(s, tilesOf(s, 'trash')))); return steps; }
   // 焦げたものの片づけ
-  for (const t of s.tiles) if ((t.kind === 'pot' || t.kind === 'pan' || t.kind === 'board') && t.item && t.item.st === 'burn') { steps.push(...actAt(() => t), ...actAt(() => near(s, tilesOf(s, 'trash')))); return steps; }
+  for (const t of s.tiles) if ((t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry' || t.kind === 'board') && t.item && t.item.st === 'burn') { steps.push(...actAt(() => t), ...actAt(() => near(s, tilesOf(s, 'trash')))); return steps; }
+  // 台に残っている出来上がりのお皿が注文に合えば、それを出す
+  const keyOf = arr => arr.slice().sort().join('|');
+  for (const od of s.orders.slice().sort((a, b) => a.left - b.left)) {
+    const ready = tilesOf(s, 'counter', t => t.item && t.item.plate && keyOf(t.item.parts) === keyOf(RECIPES[od.id].parts))[0];
+    if (ready) { steps.push(...actAt(() => ready), ...actAt(() => near(s, tilesOf(s, 'serve')))); return steps; }
+  }
+  // 注文に合わない残りのお皿が多いときは中身を捨てる
+  const stale = tilesOf(s, 'counter', t => t.item && t.item.plate && t.item.parts.length && !s.orders.some(od => RECIPES[od.id].parts.every(x => x === undefined) || keyOf(t.item.parts) === keyOf(RECIPES[od.id].parts)));
+  if (stale.length >= 2) { const t0 = stale[0]; steps.push(...actAt(() => t0), ...actAt(() => near(s, tilesOf(s, 'trash'))), ...actAt(() => near(s, tilesOf(s, 'counter', t => !t.item)))); return steps; }
   const o = s.orders.slice().sort((a, b) => a.left - b.left)[0];
   if (!o) return [() => (s.orders.length ? 'done' : 0)];
   reserved.clear();
   const parts = RECIPES[o.id].parts;
   const serveT = tilesOf(s, 'serve')[0];
-  const stoves = s.tiles.filter(t => t.kind === 'pot' || t.kind === 'pan');
+  const stoves = s.tiles.filter(t => t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry');
   const md = (a, b) => Math.abs(a.c - b.c) + Math.abs(a.r - b.r);
   const score = t => md(t, serveT) + stoves.reduce((m, x) => Math.min(m, md(t, x)), 99) * 0.8;
   const asm = tilesOf(s, 'counter', t => !t.item).sort((a, b) => score(a) - score(b))[0];

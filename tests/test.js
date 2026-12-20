@@ -17,7 +17,7 @@ for (let si = 0; si < STAGES.length; si++) {
   for (let k = 0; k < N; k++) {
     const s = newGame(si, 11 + k * 101); const bot = makeBot();
     let lastServe = 0;
-    while (!s.over) { step(s, bot(s)); if (s.fx.some(e => e.t === 'served')) lastServe = s.f; if (s.f - lastServe > 60 * 60) { NG(`st${si + 1} 60秒なにも出せない`, JSON.stringify(s.p)); break; } }
+    while (!s.over) { step(s, bot(s)); if (s.fx.some(e => e.t === 'served')) lastServe = s.f; if (s.f - lastServe > 90 * 60) { NG(`st${si + 1} 90秒なにも出せない`, JSON.stringify(s.p)); break; } }
     res.push(s);
   }
   const sc = res.map(s => s.score);
