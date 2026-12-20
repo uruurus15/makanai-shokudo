@@ -1,0 +1,102 @@
+// data.js — 厨房・材料・料理・ステージの定数
+export const T = 24, COLS = 16, ROWS = 9, OX = 48, OY = 42, VW = 480, VH = 270;
+export const K = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32 }; // A=持つ・置く  B=切る
+
+// 地図の文字
+export const CRATES = { R: 'rice', N: 'nori', C: 'cucumber', F: 'fish', E: 'egg', T: 'tofu', G: 'onion' };
+export const STATIONS = { '#': 'counter', B: 'board', P: 'pot', Y: 'pan', D: 'plates', S: 'serve', X: 'trash' };
+
+export const ING = {
+  rice: { name: '米', cook: 'pot' },
+  nori: { name: 'のり' },
+  cucumber: { name: 'きゅうり', chop: true },
+  fish: { name: '魚', cook: 'pan' },
+  egg: { name: '卵', cook: 'pan' },
+  tofu: { name: '豆腐', chop: true, potAfterChop: true },
+  onion: { name: 'ねぎ', chop: true },
+};
+// 部品の名前（材料:状態）
+export const PART_NAME = {
+  'rice:cook': 'ご飯', 'nori:raw': 'のり', 'cucumber:chop': '刻みきゅうり', 'fish:cook': '焼き魚', 'egg:cook': '卵焼き',
+  'tofu:chop': '角切り豆腐', 'tofu:soup': '味噌汁', 'onion:chop': '刻みねぎ',
+};
+export const CHOP_TIME = 150;           // 切るのにかかるフレーム
+export const COOK = { pot: 330, pan: 300 }; // 火が通るまで
+export const BURN = { pot: 840, pan: 600 }; // 火が通ってから焦げるまで
+
+export const RECIPES = {
+  onigiri:   { name: 'おにぎり', parts: ['rice:cook', 'nori:raw'], value: 20 },
+  tsuke:     { name: 'きゅうりの浅漬け', parts: ['cucumber:chop'], value: 14 },
+  yaki:      { name: '焼き魚', parts: ['fish:cook'], value: 22 },
+  tamago:    { name: '卵焼き', parts: ['egg:cook'], value: 20 },
+  yakko:     { name: '冷奴', parts: ['tofu:chop', 'onion:chop'], value: 28 },
+  miso:      { name: '味噌汁', parts: ['tofu:soup', 'onion:chop'], value: 32 },
+  tamadon:   { name: '玉子丼', parts: ['rice:cook', 'egg:cook', 'onion:chop'], value: 44 },
+  teishoku:  { name: '焼き魚定食', parts: ['rice:cook', 'fish:cook', 'tofu:soup'], value: 58 },
+};
+
+// ステージ: 16×9 の地図、出る料理と重み、時間、星の基準
+export const STAGES = [
+  { id: 1, name: '朝の屋台', sub: 'おにぎりと浅漬けから', time: 150, interval: 20, pool: { onigiri: 3, tsuke: 2, yaki: 2 }, stars: [60, 140, 220],
+    map: [
+      '##RR#NN#CC#FF###',
+      '#..............S',
+      'B..............S',
+      'B....######....#',
+      '#....######....D',
+      '#..............D',
+      '#..............X',
+      '#..............#',
+      '###PP##YY#######',
+    ] },
+  { id: 2, name: '昼の定食屋', sub: '卵焼きと冷奴が加わる', time: 180, interval: 18, pool: { onigiri: 2, yaki: 2, tamago: 2, yakko: 2, tsuke: 1 }, stars: [70, 150, 240],
+    map: [
+      '#RR#EE#FF#TT#GG#',
+      '#..............S',
+      'B..............S',
+      'B...##....##...#',
+      '#...##....##...D',
+      'Y...##....##...D',
+      'Y..............X',
+      '#..............#',
+      '####PP##NN##CC##',
+    ] },
+  { id: 3, name: '雨の日の台所', sub: '味噌汁と玉子丼', time: 180, interval: 18, pool: { miso: 2, tamadon: 2, onigiri: 2, yakko: 1, tamago: 1 }, stars: [75, 160, 250],
+    map: [
+      '##RR##EE##TT##G#',
+      'B..............S',
+      'B.....####.....S',
+      '#.....####.....#',
+      'P.....####.....D',
+      'P.....####.....D',
+      '#..............X',
+      'Y..............#',
+      '#YNN#####GG#####',
+    ] },
+  { id: 4, name: '細長い厨房', sub: '行ったり来たりの多い台所', time: 180, interval: 17, pool: { teishoku: 1, yaki: 2, miso: 2, onigiri: 2, tsuke: 1 }, stars: [70, 150, 230],
+    map: [
+      '#RR#FF#TT#GG#NN#',
+      '#..............#',
+      '#.############.S',
+      '#.############.S',
+      'B.############.D',
+      'B.############.D',
+      '#..............X',
+      'P..............Y',
+      '#P#CC######EE#Y#',
+    ] },
+  { id: 5, name: '祭りの夜', sub: '全部の料理が入り乱れる', time: 210, interval: 15, pool: { teishoku: 2, tamadon: 2, miso: 2, yakko: 1, onigiri: 2, yaki: 1, tamago: 1, tsuke: 1 }, stars: [90, 190, 300],
+    map: [
+      '#RR#FF#EE#TT#GG#',
+      'B..............S',
+      'B...#......#...S',
+      '#...#......#...#',
+      'P...#..##..#...D',
+      'P..............D',
+      '#..............X',
+      'Y......##......Y',
+      '#Y#NN######CC#Y#',
+    ] },
+];
+export const PATIENCE = n => 2700 + n * 900; // フレーム（部品が多いほど長く待ってくれる）
+export const MAX_ORDERS = 4;

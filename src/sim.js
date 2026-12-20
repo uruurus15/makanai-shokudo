@@ -1,0 +1,202 @@
+// sim.js — 厨房の中身（60Hz 固定・DOM 非依存）
+import { T, COLS, ROWS, K, CRATES, STATIONS, ING, PART_NAME, CHOP_TIME, COOK, BURN, RECIPES, STAGES, PATIENCE, MAX_ORDERS } from './data.js';
+export { K };
+
+function rnd(s) { let t = (s.seed += 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const fx = (s, t, o = {}) => { o.t = t; s.fx.push(o); };
+const snd = (s, n) => s.fx.push({ t: 'snd', n });
+
+export const partId = it => it.k + ':' + it.st;
+export function itemName(it) {
+  if (!it) return '';
+  if (it.plate) return it.parts.length ? 'お皿（' + it.parts.map(p => PART_NAME[p]).join('・') + '）' : 'お皿';
+  if (it.st === 'burn') return '焦げた' + ING[it.k].name;
+  return PART_NAME[partId(it)] || ING[it.k].name;
+}
+
+export function newGame(stageIdx = 0, seed = 1) {
+  const st = STAGES[stageIdx];
+  const s = { stage: stageIdx, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, served: 0, missed: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], cells: {} };
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const ch = st.map[r][c];
+    const t = ch === '.' ? { kind: 'floor' } : CRATES[ch] ? { kind: 'crate', ing: CRATES[ch] } : { kind: STATIONS[ch] || 'counter' };
+    t.c = c; t.r = r; t.item = null; t.t = 0; // t: 切る・煮る進み
+    s.tiles.push(t);
+  }
+  // 出入り口に近い床からはじめる
+  const fl = s.tiles.filter(t => t.kind === 'floor');
+  const start = fl[Math.floor(fl.length / 2)];
+  s.p = { x: start.c * T + 12, y: start.r * T + 12, fx: 0, fy: 1, hold: null, chopping: false, walk: 0 };
+  s.timeLeft = st.time * 60;
+  return s;
+}
+export const tile = (s, c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS) ? null : s.tiles[r * COLS + c];
+const solid = (s, x, y) => { const t = tile(s, Math.floor(x / T), Math.floor(y / T)); return !t || t.kind !== 'floor'; };
+
+// 向いている先のマス
+export function facing(s) {
+  const p = s.p;
+  const c = Math.floor((p.x + p.fx * 16) / T), r = Math.floor((p.y + p.fy * 16) / T);
+  const t = tile(s, c, r);
+  return t && t.kind !== 'floor' ? t : null;
+}
+
+export function step(s, inp) {
+  s.fx = [];
+  const P = inp & ~s.prevIn; s.prevIn = inp;
+  if (s.over) return;
+  s.f++;
+  const p = s.p, st = STAGES[s.stage];
+  // 動く
+  let mx = ((inp & K.R) ? 1 : 0) - ((inp & K.L) ? 1 : 0), my = ((inp & K.D) ? 1 : 0) - ((inp & K.U) ? 1 : 0);
+  if (mx || my) {
+    if (mx && my) { if (Math.abs(p.fx) > 0) { p.fx = 0; p.fy = my; } else { p.fx = mx; p.fy = 0; } } // 斜めは最後の向きと違う方を向く
+    else { p.fx = mx; p.fy = my; }
+    const sp = 2.0 / (mx && my ? 1.41 : 1), R = 7;
+    if (mx) {
+      const ex = p.x + mx * sp + mx * R;
+      const b1 = solid(s, ex, p.y - R + 1), b2 = solid(s, ex, p.y + R - 1);
+      if (!b1 && !b2) p.x += mx * sp;
+      else if (b1 !== b2 && !my) p.y += b1 ? sp : -sp; // 角に引っかかったら少しずらす
+    }
+    if (my) {
+      const ey = p.y + my * sp + my * R;
+      const b1 = solid(s, p.x - R + 1, ey), b2 = solid(s, p.x + R - 1, ey);
+      if (!b1 && !b2) p.y += my * sp;
+      else if (b1 !== b2 && !mx) p.x += b1 ? sp : -sp;
+    }
+    p.walk++;
+    p.chopping = false;
+  }
+  // 持つ・置く
+  if (P & K.A) interact(s);
+  // 切る（押している間）
+  const ft = facing(s);
+  p.chopping = false;
+  if ((inp & K.B) && ft && ft.kind === 'board' && ft.item && !ft.item.plate && ING[ft.item.k].chop && ft.item.st === 'raw' && !(mx || my)) {
+    p.chopping = true; ft.t++;
+    if (ft.t % 18 === 1) snd(s, 'chop');
+    if (ft.t >= CHOP_TIME) { ft.item.st = 'chop'; ft.t = 0; snd(s, 'done'); fx(s, 'pop', { c: ft.c, r: ft.r }); }
+  } else if ((P & K.B) && ft && ft.kind === 'board' && !ft.item) fx(s, 'msg', { text: 'まな板に切る材料をのせよう' });
+  // 鍋・フライパン
+  for (const t of s.tiles) {
+    if ((t.kind !== 'pot' && t.kind !== 'pan') || !t.item || t.item.plate) continue;
+    const it = t.item;
+    if (it.st === 'burn') continue;
+    t.t++;
+    const cooked = it.st === 'cook' || it.st === 'soup';
+    if (!cooked && t.t >= COOK[t.kind]) { it.st = it.k === 'tofu' ? 'soup' : 'cook'; t.t = 0; snd(s, 'done'); fx(s, 'pop', { c: t.c, r: t.r }); }
+    else if (cooked && t.t >= BURN[t.kind]) { it.st = 'burn'; t.t = 0; snd(s, 'burn'); fx(s, 'smoke', { c: t.c, r: t.r }); fx(s, 'msg', { text: `${ING[it.k].name}が焦げた！ 捨て場へ` }); }
+    else if (cooked && t.t === BURN[t.kind] - 150) snd(s, 'warn');
+    if (t.t % 40 === 0) snd(s, t.kind === 'pot' ? 'boil' : 'sizzle');
+  }
+  // 注文
+  for (const o of s.orders) o.left--;
+  for (const o of s.orders.filter(o => o.left <= 0)) { s.missed++; s.score = Math.max(0, s.score - 10); snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); }
+  s.orders = s.orders.filter(o => o.left > 0);
+  if (--s.nextOrder <= 0) {
+    if (s.orders.length < MAX_ORDERS) newOrder(s);
+    const elapsed = 1 - s.timeLeft / (st.time * 60);
+    s.nextOrder = Math.round(st.interval * 60 * (1 - elapsed * 0.25) * (s.orders.length <= 1 ? 0.5 : 1));
+  }
+  if (--s.timeLeft <= 0) { s.timeLeft = 0; s.over = true; snd(s, 'end'); }
+}
+
+let orderSeq = 0;
+function newOrder(s) {
+  const pool = STAGES[s.stage].pool;
+  const tot = Object.values(pool).reduce((a, b) => a + b, 0);
+  let x = rnd(s) * tot, id = Object.keys(pool)[0];
+  for (const [k, w] of Object.entries(pool)) { x -= w; if (x < 0) { id = k; break; } }
+  const n = RECIPES[id].parts.length;
+  s.orders.push({ id, left: PATIENCE(n), max: PATIENCE(n), n: ++orderSeq });
+  snd(s, 'order');
+}
+
+// 皿に部品をのせられるか
+function canAddToPlate(plate, it) {
+  if (!it || it.plate || it.st === 'burn') return false;
+  const id = partId(it);
+  if (!PART_NAME[id]) return false;
+  if (plate.parts.includes(id) || plate.parts.length >= 3) return false;
+  return true;
+}
+function addToPlate(s, plate, it) { plate.parts.push(partId(it)); plate.parts.sort(); snd(s, 'plate'); }
+
+export function interact(s) {
+  const p = s.p, t = facing(s);
+  if (!t) return;
+  const h = p.hold;
+  const say = text => fx(s, 'msg', { text });
+  switch (t.kind) {
+    case 'crate':
+      if (!h) { p.hold = { k: t.ing, st: 'raw' }; snd(s, 'pick'); }
+      else if (h.plate && t.ing === 'nori' && canAddToPlate(h, { k: 'nori', st: 'raw' })) addToPlate(s, h, { k: 'nori', st: 'raw' });
+      else say('手がふさがっている');
+      return;
+    case 'plates':
+      if (!h) { p.hold = { plate: true, parts: [] }; snd(s, 'pick'); }
+      else if (canAddToPlate({ parts: [] }, h)) { const pl = { plate: true, parts: [] }; addToPlate(s, pl, h); p.hold = pl; }
+      else say('手がふさがっている');
+      return;
+    case 'trash':
+      if (!h) return;
+      if (h.plate) { if (h.parts.length) { h.parts = []; snd(s, 'trash'); } }
+      else { p.hold = null; snd(s, 'trash'); }
+      return;
+    case 'serve':
+      if (!h || !h.plate || !h.parts.length) { say('料理をお皿にのせて出そう'); return; }
+      serve(s);
+      return;
+    case 'pot': case 'pan': {
+      if (!h && t.item) { p.hold = t.item; t.item = null; t.t = 0; snd(s, 'pick'); return; }
+      if (h && h.plate && t.item) {
+        if (canAddToPlate(h, t.item)) { addToPlate(s, h, t.item); t.item = null; t.t = 0; }
+        else say(t.item.st === 'burn' ? '焦げたものはお皿にのせられない' : t.item.st === 'raw' ? 'まだ火が通っていない' : 'そのお皿にはのせられない');
+        return;
+      }
+      if (h && !h.plate && !t.item) {
+        const ok = t.kind === 'pot' ? ((h.k === 'rice' && h.st === 'raw') || (h.k === 'tofu' && h.st === 'chop')) : ((h.k === 'fish' || h.k === 'egg') && h.st === 'raw');
+        if (ok) { t.item = h; p.hold = null; t.t = 0; snd(s, t.kind === 'pot' ? 'potin' : 'panin'); }
+        else say(t.kind === 'pot' ? '鍋で煮るのは米と、切った豆腐' : 'フライパンで焼くのは魚と卵');
+        return;
+      }
+      if (h && t.item) say('鍋がふさがっている');
+      return;
+    }
+    case 'board':
+      if (!h && t.item) { p.hold = t.item; t.item = null; t.t = 0; snd(s, 'pick'); return; }
+      if (h && !h.plate && !t.item) { t.item = h; p.hold = null; t.t = 0; snd(s, 'put'); if (ING[h.k].chop && h.st === 'raw') say('B（K・X）を押し続けて切る'); return; }
+      if (h && h.plate && t.item) { if (canAddToPlate(h, t.item)) { addToPlate(s, h, t.item); t.item = null; t.t = 0; } else say(t.item.st === 'raw' && ING[t.item.k].chop ? 'まだ切っていない' : 'そのお皿にはのせられない'); return; }
+      return;
+    case 'counter':
+      if (!h && t.item) { p.hold = t.item; t.item = null; snd(s, 'pick'); return; }
+      if (h && !t.item) { t.item = h; p.hold = null; snd(s, 'put'); return; }
+      if (h && t.item) {
+        // 皿と材料を合わせる
+        if (t.item.plate && !h.plate && canAddToPlate(t.item, h)) { addToPlate(s, t.item, h); p.hold = null; return; }
+        if (h.plate && !t.item.plate && canAddToPlate(h, t.item)) { addToPlate(s, h, t.item); t.item = null; return; }
+        if (h.plate && t.item.plate && !h.parts.length) { return; }
+        say('ここはふさがっている');
+      }
+      return;
+  }
+}
+
+function serve(s) {
+  const p = s.p, h = p.hold;
+  const key = h.parts.slice().sort().join('|');
+  // いちばん待っている（残りの短い）注文から合うものを探す
+  const cand = s.orders.filter(o => RECIPES[o.id].parts.slice().sort().join('|') === key).sort((a, b) => a.left - b.left)[0];
+  if (!cand) { fx(s, 'msg', { text: 'その料理の注文は入っていない' }); snd(s, 'no'); return; }
+  const rc = RECIPES[cand.id];
+  const tip = Math.round(rc.value * 0.5 * (cand.left / cand.max));
+  s.score += rc.value + tip; s.served++;
+  s.orders = s.orders.filter(o => o !== cand);
+  p.hold = null;
+  snd(s, 'serve');
+  fx(s, 'served', { name: rc.name, pts: rc.value, tip });
+  if (!s.orders.length) s.nextOrder = Math.min(s.nextOrder, 60);
+}
+
+export function stars(s) { const th = STAGES[s.stage].stars; return s.score >= th[2] ? 3 : s.score >= th[1] ? 2 : s.score >= th[0] ? 1 : 0; }

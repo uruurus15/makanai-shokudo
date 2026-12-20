@@ -1,0 +1,189 @@
+// main.js — 画面・操作・ループ・保存
+import { VW, VH, K, RECIPES, STAGES, PART_NAME } from './data.js';
+import { newGame, step, stars, itemName } from './sim.js';
+import { createRenderer, drawItem } from './render.js';
+import { readInput, onKey, clearInput } from './input.js';
+import * as audio from './audio.js';
+import { VERSION } from './version.js';
+
+const $ = id => document.getElementById(id);
+const wrap = $('wrap'), canvas = $('game');
+const R = createRenderer(canvas);
+let s = null, mode = 'title', acc = 0, lastT = 0, shownAt = 0, countdown = 0;
+let save = loadSave();
+
+function loadSave() { try { return Object.assign({ stars: {}, best: {} }, JSON.parse(localStorage.getItem('makanai.save') || '{}')); } catch (e) { return { stars: {}, best: {} }; } }
+function writeSave() { try { localStorage.setItem('makanai.save', JSON.stringify(save)); } catch (e) { /* 無視 */ } }
+
+function fit() {
+  const sc = Math.min(window.innerWidth / VW, window.innerHeight / VH);
+  const k = sc >= 2 ? Math.floor(sc * 4) / 4 : sc;
+  wrap.style.width = Math.floor(VW * k) + 'px'; wrap.style.height = Math.floor(VH * k) + 'px';
+  wrap.style.setProperty('--k', k);
+}
+window.addEventListener('resize', fit); fit();
+
+// ---------- 画面 ----------
+const screens = ['title', 'howto', 'pause', 'result'];
+function show(name) {
+  if (name !== mode) shownAt = performance.now();
+  mode = name;
+  for (const n of screens) $('scr-' + n).classList.toggle('on', n === name);
+  $('ui').classList.toggle('on', name === 'play' || name === 'pause' || name === 'count');
+  const first = document.querySelector('#scr-' + name + ' button:not([disabled])');
+  if (first) first.focus({ preventScroll: true });
+  clearInput();
+}
+const guard = () => performance.now() - shownAt < 420;
+function click(id, fn) { $(id).addEventListener('click', () => { if (guard()) return; audio.unlock(); audio.play('click'); fn(); }); }
+click('b-howto', () => show('howto'));
+click('b-how-back', () => show('title'));
+click('b-resume', () => show('play'));
+click('b-retry', () => startStage(s.stage));
+click('b-quit', () => toTitle());
+click('b-pause', () => { if (mode === 'play') show('pause'); });
+click('b-res-next', () => { if (s.stage + 1 < STAGES.length) startStage(s.stage + 1); });
+click('b-res-retry', () => startStage(s.stage));
+click('b-res-title', () => toTitle());
+for (const id of ['b-sound', 'b-sound2']) click(id, () => { audio.setOn(!audio.isOn()); soundLabel(); });
+function soundLabel() { for (const id of ['b-sound', 'b-sound2']) $(id).textContent = '音：' + (audio.isOn() ? 'あり' : 'なし'); }
+soundLabel();
+$('ver').textContent = 'v' + VERSION;
+
+const unlocked = i => i === 0 || (save.stars[STAGES[i - 1].id] || 0) > 0;
+const starStr = n => '★'.repeat(n) + '<span class="off">' + '★'.repeat(3 - n) + '</span>';
+function toTitle() { s = null; renderStages(); show('title'); }
+function renderStages() {
+  const box = $('stages'); box.innerHTML = '';
+  STAGES.forEach((st, i) => {
+    const b = document.createElement('button'); b.className = 'stage';
+    const ok = unlocked(i), n = save.stars[st.id] || 0, best = save.best[st.id];
+    b.innerHTML = `<span class="no">${st.id}</span><span class="nm">${st.name}</span><span class="sb">${ok ? st.sub : 'ひとつ前で★1 を取ると開く'}</span><span class="st">${starStr(n)}${best ? ` <small>${best}点</small>` : ''}</span>`;
+    if (!ok) { b.classList.add('locked'); b.disabled = true; }
+    b.addEventListener('click', () => { if (guard()) return; audio.unlock(); audio.play('click'); startStage(i); });
+    box.appendChild(b);
+  });
+  const tot = Object.values(save.stars).reduce((a, b) => a + b, 0);
+  $('title-info').textContent = tot ? `集めた星 ${tot} / ${STAGES.length * 3}` : '';
+}
+
+function startStage(i) {
+  s = newGame(i, (Date.now() & 0xffff) + i * 7919);
+  R.reset();
+  $('stage-name').textContent = `${STAGES[i].id}. ${STAGES[i].name}`;
+  ticketEls.clear(); $('orders').innerHTML = '';
+  countdown = 150; show('count'); banner(STAGES[i].name, `${STAGES[i].time / 60 | 0}分${STAGES[i].time % 60 ? (STAGES[i].time % 60) + '秒' : ''}・★ ${STAGES[i].stars.join(' / ')} 点`);
+  audio.play('start');
+  hud();
+}
+
+// ---------- キー ----------
+onKey(code => {
+  audio.unlock();
+  if (mode !== 'play' && mode !== 'count' && (code === 'Enter' || code === 'Space' || code === 'PadA')) {
+    const a = document.activeElement;
+    if (a && a.tagName === 'BUTTON' && !a.disabled) { a.click(); return; }
+  }
+  if (code === 'PadB') code = (mode === 'play' || mode === 'count') ? '' : 'Escape';
+  const nav = { PadUp: -1, PadLeft: -1, PadDown: 1, PadRight: 1, ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
+  if (mode !== 'play' && mode !== 'count' && nav[code]) {
+    const bs = [...document.querySelectorAll('.scr.on button:not([disabled])')];
+    const k = bs.indexOf(document.activeElement);
+    const n = bs[(k + nav[code] + bs.length) % bs.length]; if (n) n.focus({ preventScroll: true });
+    return;
+  }
+  if (mode === 'play' && (code === 'Escape' || code === 'KeyP')) show('pause');
+  else if (mode === 'pause' && (code === 'Escape' || code === 'KeyP')) show('play');
+  else if (mode === 'howto' && code === 'Escape') show('title');
+  else if (mode === 'result' && code === 'Escape') toTitle();
+});
+
+// ---------- 表示 ----------
+let toastT = 0;
+function toast(text, ms = 2200) { const m = $('msg'); m.textContent = text; m.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => m.classList.remove('on'), ms); }
+function banner(big, small) { const b = $('banner'); b.innerHTML = `<b>${big}</b><small>${small}</small>`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+const ticketEls = new Map();
+function hud() {
+  if (!s) return;
+  const t = Math.ceil(s.timeLeft / 60);
+  $('time').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  $('time').classList.toggle('warn', t <= 20);
+  $('score').textContent = s.score;
+  const th = STAGES[s.stage].stars, n = stars(s);
+  $('starbar').innerHTML = starStr(n) + (n < 3 ? `<small> あと${th[n] - s.score}点</small>` : '');
+  // 注文の札
+  const box = $('orders');
+  const alive = new Set(s.orders.map(o => o.n));
+  for (const [n, el] of ticketEls) if (!alive.has(n)) { el.remove(); ticketEls.delete(n); }
+  for (const o of s.orders) {
+    let el = ticketEls.get(o.n);
+    if (!el) {
+      const rc = RECIPES[o.id];
+      el = document.createElement('div'); el.className = 'ticket';
+      const cv = document.createElement('canvas'); cv.width = 16 * rc.parts.length + 4; cv.height = 16;
+      const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+      rc.parts.forEach((p, i) => { const [k, st] = p.split(':'); drawItem(g, { k, st }, 10 + i * 16, 8, 1); });
+      el.innerHTML = `<span class="tn">${rc.name}</span>`;
+      el.appendChild(cv);
+      const pt = document.createElement('div'); pt.className = 'tparts'; pt.textContent = rc.parts.map(p => PART_NAME[p]).join('＋'); el.appendChild(pt);
+      const bar = document.createElement('i'); el.appendChild(bar);
+      box.appendChild(el); ticketEls.set(o.n, el);
+    }
+    const k = o.left / o.max;
+    const bar = el.querySelector('i'); bar.style.width = (k * 100) + '%';
+    el.classList.toggle('hurry', k < 0.25);
+  }
+  $('hold').textContent = s.p.hold ? '持っている: ' + itemName(s.p.hold) : '';
+}
+
+function handleFx() {
+  for (const e of s.fx) {
+    if (e.t === 'snd') audio.play(e.n);
+    else if (e.t === 'msg') toast(e.text);
+    else if (e.t === 'served') toast(`${e.name}　+${e.pts}${e.tip ? `（心づけ +${e.tip}）` : ''}`, 1600);
+    else if (e.t === 'miss') toast(`${e.name}のお客さんが帰ってしまった（-10）`, 2000);
+  }
+}
+
+function finish() {
+  const st = STAGES[s.stage], n = stars(s);
+  const prevStars = save.stars[st.id] || 0;
+  save.stars[st.id] = Math.max(prevStars, n);
+  save.best[st.id] = Math.max(save.best[st.id] || 0, s.score);
+  writeSave();
+  $('res-body').innerHTML = `<h2>${n ? 'おつかれさま！' : 'もう一度！'}</h2><div class="bigstars">${starStr(n)}</div>
+    <table class="keys"><tr><th>点</th><td>${s.score}（★ ${st.stars.join(' / ')}）</td></tr><tr><th>出した料理</th><td>${s.served} 品</td></tr><tr><th>帰ったお客さん</th><td>${s.missed} 人</td></tr></table>
+    ${n && s.stage + 1 < STAGES.length && prevStars === 0 ? '<p class="lead">次の店が開いた！</p>' : ''}`;
+  $('b-res-next').disabled = !(s.stage + 1 < STAGES.length && unlocked(s.stage + 1));
+  setTimeout(() => show('result'), 1200);
+}
+
+// ---------- ループ ----------
+function frame(t) {
+  const dt = Math.min(100, t - (lastT || t)); lastT = t;
+  if ((mode === 'play' || mode === 'count') && s) {
+    acc += dt;
+    const inp = readInput();
+    let n = 0;
+    while (acc >= 1000 / 60 && n < 5) {
+      acc -= 1000 / 60; n++;
+      if (mode === 'count') { if (--countdown <= 0) { show('play'); } continue; }
+      step(s, inp);
+      handleFx();
+      if (s.over) { finish(); mode = 'done'; break; }
+    }
+    R.draw(s); hud();
+  } else if (s) { acc = 0; readInput(); R.draw(s); }
+  else { acc = 0; readInput(); drawTitleBg(); }
+  requestAnimationFrame(frame);
+}
+let titleS = null;
+function drawTitleBg() { if (!titleS) titleS = newGame(1, 3); titleS.f++; R.draw(titleS); }
+
+window.__mk = {
+  get s() { return s; }, set s(v) { s = v; }, step, show, startStage, handleFx, hud, version: VERSION,
+  ff(n, inpFn = () => 0) { for (let i = 0; i < n && !s.over; i++) { step(s, typeof inpFn === 'function' ? inpFn(s) : inpFn); handleFx(); } R.draw(s); hud(); if (s.over && mode !== 'done') { finish(); mode = 'done'; } },
+};
+renderStages();
+show('title');
+requestAnimationFrame(frame);

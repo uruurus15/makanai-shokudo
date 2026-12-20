@@ -1,0 +1,67 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #1a120c; color: #fbf3df; font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", sans-serif; overflow: hidden; }
+body { display: flex; align-items: center; justify-content: center; }
+#wrap { position: relative; width: 960px; height: 540px; --k: 2; font-size: calc(var(--k) * 6px); }
+#game { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; background: #000; }
+button { font: inherit; }
+
+#ui { position: absolute; inset: 0; display: none; pointer-events: none; }
+#ui.on { display: block; }
+#top { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--k) * 40px); display: flex; align-items: stretch; gap: 0.5em; padding: 0.3em 0.5em; pointer-events: auto; }
+#orders { flex: 1; display: flex; gap: 0.4em; align-items: stretch; }
+.ticket { position: relative; width: 9.2em; background: #fbf4e0; color: #3a2a1a; border-radius: 4px; padding: 0.2em 0.4em 0.5em; box-shadow: 0 2px 0 rgba(0,0,0,0.4); display: flex; flex-direction: column; align-items: flex-start; gap: 0.05em; animation: tin .25s ease-out; overflow: hidden; }
+@keyframes tin { from { transform: translateY(-40%); opacity: 0; } }
+.ticket .tn { font-size: 1.05em; font-weight: bold; white-space: nowrap; }
+.ticket canvas { width: auto; height: calc(var(--k) * 16px); image-rendering: pixelated; }
+.ticket .tparts { font-size: 0.72em; opacity: 0.75; white-space: nowrap; }
+.ticket i { position: absolute; left: 0; bottom: 0; height: 0.35em; background: #5ab048; }
+.ticket.hurry { background: #ffe4d8; } .ticket.hurry i { background: #e84a30; }
+#side { width: 9.5em; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 0.1em; text-shadow: 0 1px 0 #000; }
+#stage-name { font-size: 0.9em; color: #ffe9b0; }
+.row2 { display: flex; gap: 0.8em; align-items: baseline; }
+#time { font-size: 1.6em; font-variant-numeric: tabular-nums; }
+#time.warn { color: #ff8060; animation: wn .8s ease-in-out infinite; }
+@keyframes wn { 50% { opacity: 0.5; } }
+.sc b { font-size: 1.6em; font-weight: normal; color: #ffe070; margin-right: 0.1em; }
+#starbar { color: #ffe070; letter-spacing: 0.05em; } #starbar small { color: #fbf3df; opacity: 0.8; letter-spacing: 0; }
+.off { color: rgba(255,255,255,0.2); }
+#b-pause { align-self: flex-start; padding: 0.1em 0.6em; background: #4a3a22; color: #fbf3df; border: 1px solid #8a6a40; border-radius: 4px; cursor: pointer; }
+#hold { position: absolute; left: 0.6em; bottom: 0.3em; font-size: 1em; text-shadow: 0 1px 0 #000, 0 0 4px #000; }
+#msg { position: absolute; left: 50%; bottom: 1.6em; transform: translateX(-50%); padding: 0.3em 1em; background: rgba(0,0,0,0.7); border-radius: 14px; font-size: 1.1em; opacity: 0; transition: opacity .25s; white-space: nowrap; }
+#msg.on { opacity: 1; }
+#banner { position: absolute; left: 0; right: 0; top: 40%; text-align: center; pointer-events: none; opacity: 0; text-shadow: 0 2px 0 #000, 0 0 12px #000; }
+#banner b { display: block; font-size: 2.6em; letter-spacing: 0.15em; color: #fff4d8; font-weight: normal; }
+#banner small { display: block; font-size: 1.2em; color: #e8dcb8; margin-top: 0.3em; }
+#banner.go { animation: bn 2.6s ease forwards; }
+@keyframes bn { 0% { opacity: 0; transform: translateY(8px); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
+
+.scr { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 0.7em; padding: 1.2em; text-align: center; }
+.scr.on { display: flex; }
+.scr.dim { background: rgba(20,12,6,0.82); }
+#scr-title { background: linear-gradient(180deg, rgba(20,12,6,0.45), rgba(20,12,6,0.82)); }
+.logo { font-size: 4.6em; letter-spacing: 0.18em; color: #fff6dc; text-shadow: 0 0 16px rgba(255,170,90,0.6), 0 3px 0 #7a3a1a; line-height: 1.1; }
+.logo small { display: block; font-size: 0.22em; letter-spacing: 0.6em; color: #ffd8a8; text-shadow: none; }
+.lead { font-size: 1.25em; margin: 0; text-shadow: 0 1px 2px #000; }
+#stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6em; width: 88%; }
+.stage { display: grid; grid-template-columns: auto 1fr; column-gap: 0.6em; text-align: left; padding: 0.45em 0.8em; background: rgba(50,32,20,0.94); color: #fbf3df; border: 1px solid #7a5434; border-left: 5px solid #e8904a; border-radius: 6px; cursor: pointer; font-size: 1.1em; }
+.stage > span { display: block; line-height: 1.35; }
+.stage .no { grid-row: span 3; font-size: 2em; color: #ffe070; align-self: center; line-height: 1; }
+.stage .nm { font-size: 1.2em; }
+.stage .sb { font-size: 0.85em; opacity: 0.75; }
+.stage .st { color: #ffe070; letter-spacing: 0.1em; } .stage .st small { color: #fbf3df; opacity: 0.7; letter-spacing: 0; }
+.stage:hover:not([disabled]), .stage:focus { outline: none; border-color: #ffd080; box-shadow: 0 0 10px rgba(255,210,120,0.4); }
+.stage.locked { opacity: 0.45; cursor: default; }
+h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; color: #fff6dc; }
+.menu { display: flex; flex-direction: column; gap: 0.5em; min-width: 15em; }
+.menu.row { flex-direction: row; flex-wrap: wrap; justify-content: center; min-width: 0; }
+.menu button { font-size: 1.3em; padding: 0.4em 1.3em; background: rgba(50,32,20,0.94); color: #fbf3df; border: 1px solid #8a6a40; border-radius: 6px; cursor: pointer; }
+.menu button:hover:not([disabled]), .menu button:focus { outline: none; background: rgba(100,64,36,0.96); border-color: #ffd080; }
+.menu button[disabled] { opacity: 0.4; cursor: default; }
+#title-info { color: #ffe070; font-size: 1.1em; min-height: 1.2em; }
+#ver { position: absolute; bottom: 0.5em; right: 0.8em; font-size: 0.9em; opacity: 0.5; }
+.tips { font-size: 1.1em; line-height: 1.65; max-width: 90%; margin: 0.2em 0; color: #efe4c8; text-align: left; }
+.keys { border-collapse: collapse; font-size: 1.15em; }
+.keys th { text-align: right; padding: 0.15em 1em; color: #ffe070; font-weight: normal; white-space: nowrap; }
+.keys td { text-align: left; }
+.bigstars { font-size: 3.4em; color: #ffe070; letter-spacing: 0.15em; text-shadow: 0 0 14px rgba(255,220,100,0.6); }
+#res-body table { margin: 0.4em auto; font-size: 1.25em; }
