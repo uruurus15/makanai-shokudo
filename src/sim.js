@@ -14,9 +14,9 @@ export function itemName(it) {
   return PART_NAME[partId(it)] || ING[it.k].name;
 }
 
-export function newGame(stageIdx = 0, seed = 1) {
+export function newGame(stageIdx = 0, seed = 1, daily = null) {
   const st = STAGES[stageIdx];
-  const s = { stage: stageIdx, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], cells: {} };
+  const s = { daily, stage: stageIdx, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], cells: {} };
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const ch = st.map[r][c];
     const t = ch === '.' ? { kind: 'floor' } : CRATES[ch] ? { kind: 'crate', ing: CRATES[ch] } : { kind: STATIONS[ch] || 'counter' };
@@ -117,11 +117,14 @@ function newOrder(s) {
   const pool = STAGES[s.stage].pool;
   const tot = Object.values(pool).reduce((a, b) => a + b, 0);
   let x = rnd(s) * tot, id = Object.keys(pool)[0];
-  for (const [k, w] of Object.entries(pool)) { x -= w; if (x < 0) { id = k; break; } }
+  const W = (k, w) => (s.daily && s.daily.mod === 'pick' && s.daily.dish === k ? w * 3 : w);
+  x = rnd(s) * Object.entries(pool).reduce((a, [k, w]) => a + W(k, w), 0);
+  for (const [k, w] of Object.entries(pool)) { x -= W(k, w); if (x < 0) { id = k; break; } }
   const n = RECIPES[id].parts.length;
   const el = 1 - s.timeLeft / (STAGES[s.stage].time * 60);
-  const vip = el > 0.15 && !s.orders.some(o => o.vip) && rnd(s) < VIP_P;
-  const pat = Math.round(PATIENCE(n) * (vip ? 0.7 : 1));
+  const mod = s.daily && s.daily.mod;
+  const vip = el > 0.15 && !s.orders.some(o => o.vip) && rnd(s) < (mod === 'vip' ? 0.45 : VIP_P);
+  const pat = Math.round(PATIENCE(n) * (vip ? 0.7 : 1) * (mod === 'hurry' ? 0.75 : 1));
   s.orders.push({ id, left: pat, max: pat, n: ++orderSeq, vip });
   snd(s, vip ? 'vip' : 'order');
   if (vip) fx(s, 'vip', { name: RECIPES[id].name });
@@ -209,7 +212,9 @@ function serve(s, t) {
   const bonus = s.streak >= 2 ? 4 * Math.min(s.streak - 1, 5) : 0;
   const rushPts = s.rush ? Math.round(rc.value * (RUSH_MUL - 1)) : 0;
   const vipPts = cand.vip ? rc.value : 0;
-  s.score += rc.value + tip + bonus + rushPts + vipPts; s.served++; if (cand.vip) s.vips = (s.vips || 0) + 1;
+  const dmod = s.daily && s.daily.mod;
+  const dayPts = dmod === 'hurry' ? Math.round(rc.value * 0.3) : dmod === 'pick' && s.daily.dish === cand.id ? rc.value : 0;
+  s.score += rc.value + tip + bonus + rushPts + vipPts + dayPts; s.served++; if (cand.vip) s.vips = (s.vips || 0) + 1;
   s.orders = s.orders.filter(o => o !== cand);
   p.hold = null;
   snd(s, 'serve'); if (s.streak >= 2) snd(s, 'streak');

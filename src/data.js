@@ -41,6 +41,23 @@ export const RECIPES = {
 };
 
 // ステージ: 16×9 の地図、出る料理と重み、時間、星の基準
+// 今日のまかない: お題
+export const DAILY_MODS = [
+  { id: 'pick', name: '今日のおすすめ', desc: (d) => `「${RECIPES[d.dish].name}」の注文が多く、点が2倍` },
+  { id: 'vip', name: '常連さんの日', desc: () => '常連さんがよく来る' },
+  { id: 'hurry', name: 'せっかちな日', desc: () => 'お客さんが待てる時間が短いかわりに、どの料理も点が3割増し' },
+];
+export function dailyFor(dateKey, maxStage) {
+  let h = 2166136261; for (const ch of dateKey) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const r = () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; };
+  for (let i = 0; i < 8; i++) r();
+  const stage = Math.floor(r() * (maxStage + 1));
+  const mod = DAILY_MODS[Math.floor(r() * DAILY_MODS.length)].id;
+  const dishes = Object.keys(STAGES[stage].pool);
+  const dish = dishes[Math.floor(r() * dishes.length)];
+  return { key: dateKey, stage, mod, dish, seed: (h % 100000) + 1 };
+}
+
 export const STAGES = [
   { id: 1, name: '朝の屋台', sub: 'おにぎりと浅漬けから', time: 150, interval: 20, pool: { onigiri: 3, tsuke: 2, yaki: 2 }, stars: [100, 225, 360],
     map: [

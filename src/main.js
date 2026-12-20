@@ -1,5 +1,5 @@
 // main.js — 画面・操作・ループ・保存
-import { VW, VH, K, RECIPES, STAGES, PART_NAME } from './data.js';
+import { VW, VH, K, RECIPES, STAGES, PART_NAME , DAILY_MODS, dailyFor } from './data.js';
 import { newGame, step, stars, itemName } from './sim.js';
 import { createRenderer, drawItem } from './render.js';
 import { readInput, onKey, clearInput } from './input.js';
@@ -12,7 +12,7 @@ const R = createRenderer(canvas);
 let s = null, mode = 'title', acc = 0, lastT = 0, shownAt = 0, countdown = 0;
 let save = loadSave(), lastStars = 0;
 
-function loadSave() { try { return Object.assign({ stars: {}, best: {} }, JSON.parse(localStorage.getItem('makanai.save') || '{}')); } catch (e) { return { stars: {}, best: {} }; } }
+function loadSave() { try { return Object.assign({ stars: {}, best: {}, daily: null }, JSON.parse(localStorage.getItem('makanai.save') || '{}')); } catch (e) { return { stars: {}, best: {} }; } }
 function writeSave() { try { localStorage.setItem('makanai.save', JSON.stringify(save)); } catch (e) { /* 無視 */ } }
 
 function fit() {
@@ -43,7 +43,7 @@ click('b-retry', () => startStage(s.stage));
 click('b-quit', () => toTitle());
 click('b-pause', () => { if (mode === 'play') show('pause'); });
 click('b-res-next', () => { if (s.stage + 1 < STAGES.length) startStage(s.stage + 1); });
-click('b-res-retry', () => startStage(s.stage));
+click('b-res-retry', () => startStage(s.stage, s.daily));
 click('b-res-title', () => toTitle());
 for (const id of ['b-sound', 'b-sound2']) click(id, () => { audio.setOn(!audio.isOn()); soundLabel(); });
 function soundLabel() { for (const id of ['b-sound', 'b-sound2']) $(id).textContent = '音：' + (audio.isOn() ? 'あり' : 'なし'); }
@@ -64,15 +64,24 @@ function renderStages() {
     box.appendChild(b);
   });
   const tot = Object.values(save.stars).reduce((a, b) => a + b, 0);
+  // 今日のまかない
+  { const d = today(), M = DAILY_MODS.find(x => x.id === d.mod), st = STAGES[d.stage];
+    const mine = save.daily && save.daily.key === d.key ? save.daily : null;
+    const b = document.createElement('button'); b.className = 'stage daily';
+    b.innerHTML = `<span class="no">今日</span><span class="nm">今日のまかない <small>${d.key}</small></span><span class="sb">${st.name}・${M.name}：${M.desc(d)}</span><span class="st">${mine ? `今日のいちばん <b>${mine.best}</b>点（${mine.tries}回）` : 'まだ挑戦していない'}</span>`;
+    b.addEventListener('click', () => { if (guard()) return; audio.unlock(); audio.play('click'); startStage(d.stage, d); });
+    box.appendChild(b); }
   $('title-info').textContent = tot ? `集めた星 ${tot} / ${STAGES.length * 3}` : '';
 }
 
-function startStage(i) {
-  s = newGame(i, (Date.now() & 0xffff) + i * 7919);
+function today() { const t = new Date(); const key = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; let mx = 0; while (mx + 1 < STAGES.length && unlocked(mx + 1)) mx++; return dailyFor(key, mx); }
+function startStage(i, daily = null) {
+  s = newGame(i, daily ? daily.seed : (Date.now() & 0xffff) + i * 7919, daily);
   R.reset();
   $('stage-name').textContent = `${STAGES[i].id}. ${STAGES[i].name}`;
   ticketEls.clear(); $('orders').innerHTML = '';
   lastStars = 0;
+  if (daily) { const M = DAILY_MODS.find(x => x.id === daily.mod); $('stage-name').textContent = `今日のまかない・${STAGES[i].name}`; countdown = 150; show('count'); banner(`今日のまかない：${M.name}`, M.desc(daily)); audio.play('start'); hud(); return; }
   countdown = 150; show('count'); banner(STAGES[i].name, `${STAGES[i].time / 60 | 0}分${STAGES[i].time % 60 ? (STAGES[i].time % 60) + '秒' : ''}・★ ${STAGES[i].stars.join(' / ')} 点`);
   audio.play('start');
   hud();
@@ -153,6 +162,16 @@ function handleFx() {
 }
 
 function finish() {
+  if (s.daily) {
+    const d = s.daily; const mine = save.daily && save.daily.key === d.key ? save.daily : { key: d.key, best: 0, tries: 0 };
+    const rec = s.score > mine.best; mine.tries++; mine.best = Math.max(mine.best, s.score); save.daily = mine; writeSave();
+    $('res-body').innerHTML = `<h2>今日のまかない</h2><div class="bigscore"><b id="res-score">0</b> 点</div>
+      <table class="keys"><tr><th>今日のいちばん</th><td>${mine.best} 点（${mine.tries} 回目）</td></tr><tr><th>出した料理</th><td>${s.served} 品</td></tr><tr><th>いちばん長い連続</th><td>${s.bestStreak} 品</td></tr><tr><th>帰ったお客さん</th><td>${s.missed} 人</td></tr></table>
+      ${rec && mine.tries > 1 ? '<p class="lead">今日の記録を更新！</p>' : ''}<p class="lead"><small>お題は日付が変わると入れかわります</small></p>`;
+    $('b-res-next').disabled = true;
+    setTimeout(() => { show('result'); countUp($('res-score'), s.score); }, 1200);
+    return;
+  }
   const st = STAGES[s.stage], n = stars(s);
   const prevStars = save.stars[st.id] || 0;
   save.stars[st.id] = Math.max(prevStars, n);
