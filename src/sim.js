@@ -14,9 +14,9 @@ export function itemName(it) {
   return PART_NAME[partId(it)] || ING[it.k].name;
 }
 
-export function newGame(stageIdx = 0, seed = 1, daily = null) {
+export function newGame(stageIdx = 0, seed = 1, daily = null, tools = {}) {
   const st = STAGES[stageIdx];
-  const s = { daily, stage: stageIdx, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], cells: {} };
+  const s = { daily, stage: stageIdx, seedTag: seed, seed: seed >>> 0 || 1, f: 0, fx: [], over: false, score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, orders: [], nextOrder: 90, prevIn: 0, tiles: [], cells: {}, tools: daily ? {} : tools };
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const ch = st.map[r][c];
     const t = ch === '.' ? { kind: 'floor' } : CRATES[ch] ? { kind: 'crate', ing: CRATES[ch] } : { kind: STATIONS[ch] || 'counter' };
@@ -56,7 +56,7 @@ export function step(s, inp) {
   if (mx || my) {
     if (mx && my) { if (Math.abs(p.fx) > 0) { p.fx = 0; p.fy = my; } else { p.fx = mx; p.fy = 0; } } // 斜めは最後の向きと違う方を向く
     else { p.fx = mx; p.fy = my; }
-    const sp = (p.dash > 0 ? 4.6 : 2.0) / (mx && my ? 1.41 : 1), R = 7;
+    const sp = (p.dash > 0 ? 4.6 : s.tools.zori ? 2.2 : 2.0) / (mx && my ? 1.41 : 1), R = 7;
     if (mx) {
       const ex = p.x + mx * sp + mx * R;
       const b1 = solid(s, ex, p.y - R + 1), b2 = solid(s, ex, p.y + R - 1);
@@ -78,7 +78,7 @@ export function step(s, inp) {
   const ft = facing(s);
   p.chopping = false;
   if ((inp & K.B) && ft && ft.kind === 'board' && ft.item && !ft.item.plate && ING[ft.item.k].chop && ft.item.st === 'raw' && !(mx || my)) {
-    p.chopping = true; ft.t++;
+    p.chopping = true; ft.t++; if (s.tools.knife && s.f % 4 === 0) ft.t++;
     if (ft.t % 18 === 1) { snd(s, 'chop'); fx(s, 'chip', { c: ft.c, r: ft.r, k: ft.item.k }); }
     if (ft.t >= CHOP_TIME) { ft.item.st = 'chop'; ft.t = 0; snd(s, 'done'); fx(s, 'pop', { c: ft.c, r: ft.r }); }
   } else if ((P & K.B) && ft && ft.kind === 'board' && !ft.item) fx(s, 'msg', { text: 'まな板に切る材料をのせよう' });
@@ -89,6 +89,7 @@ export function step(s, inp) {
     if (it.st === 'burn') continue;
     t.t++;
     const cooked = it.st === 'cook' || it.st === 'soup';
+    if (!cooked && s.tools.pot && s.f % 7 === 0) t.t++;
     if (!cooked && t.t >= COOK[t.kind]) { it.st = it.k === 'tofu' ? 'soup' : 'cook'; t.t = 0; snd(s, 'done'); fx(s, 'pop', { c: t.c, r: t.r }); }
     else if (cooked && t.t >= BURN[t.kind]) { it.st = 'burn'; t.t = 0; snd(s, 'burn'); fx(s, 'smoke', { c: t.c, r: t.r }); fx(s, 'shake', { n: 6 }); fx(s, 'msg', { text: `${ING[it.k].name}が焦げた！ 捨て場へ` }); }
     else if (cooked && t.t === BURN[t.kind] - 150) snd(s, 'warn');
@@ -120,7 +121,7 @@ function newBento(s) {
   const ids = Object.keys(pool).filter(k => RECIPES[k].parts.length === 2);
   const list = ids.length ? ids : Object.keys(pool);
   const id = list[Math.floor(rnd(s) * list.length)];
-  const pat = Math.round(PATIENCE(RECIPES[id].parts.length) * 3);
+  const pat = Math.round(PATIENCE(RECIPES[id].parts.length) * 3 * (s.tools.noren ? 1.1 : 1));
   s.orders.push({ id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: 'bento', need: BENTO_N, got: 0 });
   snd(s, 'vip'); fx(s, 'bento', { name: RECIPES[id].name, n: BENTO_N });
 }
@@ -138,7 +139,7 @@ function newOrder(s) {
   // お客さんの種類（2店目から）: 子ども=待てる時間が短いが心づけが多い / 団体=同じ料理を2つ。両方出すとまとめてお礼
   let kind = '';
   if (!vip && s.stage >= 1 && el > 0.1) { const r = rnd(s); if (r < KID_P) kind = 'kid'; else if (r < KID_P + GROUP_P && s.orders.length <= MAX_ORDERS - 2) kind = 'group'; }
-  const pat = Math.round(PATIENCE(n) * (vip ? 0.7 : 1) * (kind === 'kid' ? 0.65 : kind === 'group' ? 1.15 : 1) * (mod === 'hurry' ? 0.75 : 1));
+  const pat = Math.round(PATIENCE(n) * (vip ? 0.7 : 1) * (kind === 'kid' ? 0.65 : kind === 'group' ? 1.15 : 1) * (mod === 'hurry' ? 0.75 : 1) * (s.tools.noren ? 1.1 : 1));
   if (kind === 'group') {
     const g = ++orderSeq;
     s.orders.push({ id, left: pat, max: pat, n: g, vip: false, kind, grp: g });

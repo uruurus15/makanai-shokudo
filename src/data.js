@@ -164,5 +164,13 @@ export const STAGES = [
       '#M#QQ#######Y#Y#',
     ] },
 ];
+// 厨房の道具: 集めた星の数で開き、ふつうの店ではずっと効く（今日のまかないでは使わない）
+export const TOOLS = [
+  { id: 'knife', name: 'よく切れる包丁', need: 4, text: '切る速さ +25%' },
+  { id: 'pot', name: '厚手の鍋', need: 9, text: '火が通るのが 15% 早い（焦げる早さは同じ）' },
+  { id: 'zori', name: '軽い草履', need: 14, text: '歩く速さ +10%' },
+  { id: 'noren', name: '新しいのれん', need: 19, text: 'お客さんが待てる時間 +10%' },
+];
+export const toolsFor = stars => Object.fromEntries(TOOLS.map(t => [t.id, stars >= t.need]));
 export const PATIENCE = n => 2700 + n * 900; // フレーム（部品が多いほど長く待ってくれる）
 export const MAX_ORDERS = 4;

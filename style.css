@@ -104,3 +104,10 @@ h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; colo
 #achpop i { font-style: normal; font-size: 0.78em; opacity: 0.85; }
 #achpop.go { animation: achpop 2.5s ease both; }
 @keyframes achpop { 0% { opacity: 0; transform: translateX(20px); } 10%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(10px); } }
+
+#tools { display: flex; gap: 0.4em; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 0.86em; margin-top: 0.2em; }
+#tools small { opacity: 0.75; margin-right: 0.2em; }
+#tools .tool { position: relative; padding: 0.15em 0.6em; border-radius: 999px; border: 1px solid #6a4a34; background: rgba(40,26,18,0.8); opacity: 0.55; }
+#tools .tool.on { opacity: 1; border-color: #f0a850; color: #ffd890; }
+#tools .tool i { display: none; position: absolute; left: 50%; bottom: 120%; transform: translateX(-50%); white-space: nowrap; font-style: normal; background: rgba(20,12,8,0.95); border: 1px solid #f0a850; padding: 0.2em 0.5em; border-radius: 4px; color: #fbeedc; z-index: 5; }
+#tools .tool:hover i { display: block; }

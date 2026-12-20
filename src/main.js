@@ -1,5 +1,5 @@
 // main.js — 画面・操作・ループ・保存
-import { VW, VH, K, RECIPES, STAGES, PART_NAME , DAILY_MODS, dailyFor } from './data.js';
+import { VW, VH, K, RECIPES, STAGES, PART_NAME , DAILY_MODS, dailyFor, TOOLS, toolsFor } from './data.js';
 import { ACH, checkAch } from './ach.js';
 import { newGame, step, stars, itemName } from './sim.js';
 import { createRenderer, drawItem } from './render.js';
@@ -103,11 +103,13 @@ function renderStages() {
     b.addEventListener('click', () => { if (guard()) return; audio.unlock(); audio.play('click'); startStage(d.stage, d); });
     box.appendChild(b); }
   $('title-info').textContent = tot ? `集めた星 ${tot} / ${STAGES.length * 3}` : '';
+  $('tools').innerHTML = '<small>厨房の道具</small>' + TOOLS.map(t => tot >= t.need ? `<span class="tool on" title="${t.text}">${t.name}<i>${t.text}</i></span>` : `<span class="tool" title="${t.text}">★${t.need} で開く<i>${t.text}</i></span>`).join('');
 }
 
 function today() { const t = new Date(); const key = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; let mx = 0; while (mx + 1 < STAGES.length && unlocked(mx + 1)) mx++; return dailyFor(key, mx); }
+function starSum() { return Object.values(save.stars || {}).reduce((a, b) => a + b, 0); }
 function startStage(i, daily = null) {
-  s = newGame(i, daily ? daily.seed : (Date.now() & 0xffff) + i * 7919, daily);
+  s = newGame(i, daily ? daily.seed : (Date.now() & 0xffff) + i * 7919, daily, toolsFor(starSum()));
   R.reset();
   $('stage-name').textContent = `${STAGES[i].id}. ${STAGES[i].name}`;
   ticketEls.clear(); $('orders').innerHTML = '';
