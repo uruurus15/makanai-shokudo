@@ -184,9 +184,9 @@ export function interact(s) {
         return;
       }
       if (h && !h.plate && !t.item) {
-        const ok = t.kind === 'pot' ? ((h.k === 'rice' && h.st === 'raw') || (h.k === 'tofu' && h.st === 'chop')) : t.kind === 'fry' ? (h.k === 'shrimp' && h.st === 'raw') : ((h.k === 'fish' || h.k === 'egg') && h.st === 'raw');
+        const ok = t.kind === 'pot' ? ((h.k === 'rice' && h.st === 'raw') || (h.k === 'tofu' && h.st === 'chop')) : t.kind === 'fry' ? ((h.k === 'shrimp' || h.k === 'tori') && h.st === 'raw') : ((h.k === 'fish' || h.k === 'egg') && h.st === 'raw');
         if (ok) { t.item = h; p.hold = null; t.t = 0; snd(s, t.kind === 'pot' ? 'potin' : t.kind === 'fry' ? 'fryin' : 'panin'); }
-        else say(t.kind === 'pot' ? '鍋で煮るのは米と、切った豆腐' : t.kind === 'fry' ? '揚げ鍋で揚げるのはエビ' : 'フライパンで焼くのは魚と卵');
+        else say(t.kind === 'pot' ? '鍋で煮るのは米と、切った豆腐' : t.kind === 'fry' ? '揚げ鍋で揚げるのはエビと鶏肉' : 'フライパンで焼くのは魚と卵');
         return;
       }
       if (h && t.item) say('鍋がふさがっている');

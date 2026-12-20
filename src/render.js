@@ -41,6 +41,8 @@ export function drawItem(g, it, x, y, sc = 1) {
     case 'tofu:chop': g.fillStyle = '#f4f2ea'; for (let i = 0; i < 4; i++) g.fillRect(-5 + (i % 2) * 6, -4 + Math.floor(i / 2) * 5, 4, 4); g.fillStyle = '#d8d4c8'; g.fillRect(-5, -1, 4, 1); g.fillRect(1, 4, 4, 1); break;
     case 'tofu:soup': g.fillStyle = '#5a2a1a'; g.beginPath(); g.ellipse(0, 1, 6, 4, 0, 0, 7); g.fill(); g.fillStyle = '#c88a48'; g.beginPath(); g.ellipse(0, 0, 4.5, 2.5, 0, 0, 7); g.fill(); g.fillStyle = '#f8f4ea'; g.fillRect(-2, -1, 2, 2); g.fillRect(1, 0, 2, 2); break;
     case 'onion:raw': g.fillStyle = '#4aa040'; g.fillRect(-1, -6, 2, 9); g.fillRect(1, -5, 1, 6); g.fillStyle = '#f0f0e0'; g.fillRect(-1, 3, 3, 3); break;
+    case 'tori:raw': g.fillStyle = '#f0b8a8'; g.beginPath(); g.ellipse(-1, 0, 5, 3.6, 0.3, 0, 7); g.fill(); g.fillStyle = '#f8d8c8'; g.fillRect(-3, -2, 3, 1); g.fillStyle = '#d89080'; g.fillRect(1, 1, 3, 1); break;
+    case 'tori:cook': for (const [dx, dy] of [[-3, 1], [2, 1], [0, -2]]) { g.fillStyle = '#a8601e'; g.beginPath(); g.arc(dx, dy, 3.2, 0, 7); g.fill(); g.fillStyle = '#d8902e'; g.fillRect(dx - 1.5, dy - 1.5, 2, 1); } break;
     case 'shrimp:raw': g.fillStyle = '#e88a7a'; g.beginPath(); g.arc(0, 0, 4.5, 0.6, 5.2); g.lineWidth = 3; g.strokeStyle = '#e88a7a'; g.stroke(); g.fillStyle = '#f0b0a0'; g.fillRect(-1, -4, 2, 1); g.fillStyle = '#d0503a'; g.fillRect(3, -4, 3, 2); break;
     case 'shrimp:cook': g.fillStyle = '#e8b048'; g.beginPath(); g.ellipse(-1, 0, 6, 3.2, -0.3, 0, 7); g.fill(); g.fillStyle = '#f8d880'; g.fillRect(-4, -2, 2, 1); g.fillRect(0, -1, 2, 1); g.fillRect(-2, 1, 2, 1); g.fillStyle = '#d0503a'; g.fillRect(4, -4, 3, 2); break;
     case 'onion:chop': for (let i = 0; i < 5; i++) { g.fillStyle = '#5ab048'; g.beginPath(); g.arc(-4 + i * 2, (i % 2) * 2 - 1, 1.6, 0, 7); g.fill(); } break;
@@ -280,6 +282,10 @@ export function createRenderer(canvas) {
     if (s.stage === 5) { // 年越し: 左の外に雪
       if (f % 3 === 0) drops.push({ x: Math.random() * 46, y: -4, v: 0.5 + Math.random() * 0.5, snow: true });
       for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x += Math.sin((d.y + i) * 0.05) * 0.3; if (d.y > VH) { drops.splice(i, 1); continue; } g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(Math.round(d.x), Math.round(d.y), 2, 2); }
+    }
+    if (s.stage === 6) { // 花見: 左の外に花びら
+      if (f % 5 === 0) drops.push({ x: Math.random() * 46, y: -4, v: 0.4 + Math.random() * 0.4, petal: true, ph: Math.random() * 6 });
+      for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x += Math.sin(d.y * 0.04 + d.ph) * 0.5; if (d.y > VH) { drops.splice(i, 1); continue; } g.fillStyle = (i % 3) ? 'rgba(255,190,210,0.85)' : 'rgba(255,230,240,0.85)'; g.fillRect(Math.round(d.x), Math.round(d.y), 2, 1); g.fillRect(Math.round(d.x) + 1, Math.round(d.y) + 1, 1, 1); }
     }
     if (s.stage === 4) { // 祭り: 左右にちょうちん
       for (let i = 0; i < 4; i++) {
