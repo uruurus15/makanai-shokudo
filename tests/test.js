@@ -27,3 +27,4 @@ for (let si = 0; si < STAGES.length; si++) {
   if (stars(idle) > 0) NG(`st${si + 1} 何もしないで星`);
 }
 console.log(bad ? bad + ' NG' : 'all OK');
+await import('./render-smoke.mjs'); // 描画が止まらないか（偽の canvas）
