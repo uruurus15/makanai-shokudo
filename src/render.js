@@ -139,7 +139,7 @@ export function createRenderer(canvas) {
       else if (e.t === 'dash') for (let i = 0; i < 6; i++) chips.push({ x: OX + s.p.x + (Math.random() - 0.5) * 8, y: OY + s.p.y + 6, vx: -s.p.fx * Math.random() * 1.2, vy: -Math.random() * 0.6, life: 16, col: 'rgba(240,230,210,0.8)' });
       else if (e.t === 'served') {
         const x = OX + e.c * T + 12, y = OY + e.r * T + 6;
-        floats.push({ x, y, text: '+' + (e.pts + e.tip + e.bonus), col: '#ffe070', life: 70, big: 1 });
+        floats.push({ x, y, text: '+' + (e.pts + e.tip + e.bonus + (e.oka || 0)), col: '#ffe070', life: 70, big: 1 });
         if (e.streak >= 2) floats.push({ x, y: y + 12, text: e.streak + '連続', col: '#ff9a5a', life: 70, big: 0 });
         for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2; chips.push({ x, y: y + 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 30 + Math.random() * 20, col: ['#ffe070', '#ff8a5a', '#8ad0ff', '#a8e870'][i % 4] }); }
         const gst = guests.get(e.n); if (gst) { gst.state = 'happy'; gst.t = 0; }
@@ -290,6 +290,7 @@ export function createRenderer(canvas) {
     g.fillStyle = vip ? '#d8a030' : kid ? '#e8c040' : grp ? '#3a5a8a' : CLOTH[h % CLOTH.length]; g.fillRect(x - 5, y - 1 + bob, 10, 10);
     if (grp) { g.fillStyle = '#e8e8f0'; g.fillRect(x - 1, y - 1 + bob, 2, 6); }
     if (vip) { g.fillStyle = '#8a2a2a'; g.fillRect(x - 5, y + 3 + bob, 10, 2); }
+    if (gst.o && gst.o.kind === 'okawari' && gst.state === 'wait') { g.fillStyle = '#fff'; g.fillRect(x - 15, y - 22 + bob, 30, 10); g.fillRect(x - 2, y - 12 + bob, 3, 2); g.fillStyle = '#c8483a'; g.font = 'bold 7px sans-serif'; g.textAlign = 'center'; g.fillText('おかわり', x, y - 14 + bob); }
     g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(x, y - 5 + bob, 5, 0, 7); g.fill();
     g.fillStyle = HAIR[(h >> 4) % HAIR.length]; g.fillRect(x - 5, y - 10 + bob, 10, 3); g.fillRect(x + 3, y - 8 + bob, 2, 3);
     if (vip) { g.fillStyle = '#3a2a20'; g.fillRect(x - 7, y - 11 + bob, 14, 2); g.fillRect(x - 4, y - 14 + bob, 8, 3); }

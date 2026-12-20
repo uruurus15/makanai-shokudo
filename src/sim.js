@@ -321,13 +321,20 @@ function serve(s, t) {
   const vipPts = cand.vip ? rc.value : 0;
   const dmod = s.daily && s.daily.mod;
   const dayPts = dmod === 'hurry' ? Math.round(rc.value * 0.3) : dmod === 'pick' && s.daily.dish === cand.id ? rc.value : 0;
+  const okaPts = cand.kind === 'okawari' ? Math.round(rc.value * 0.5) : 0;
   const grpPts = cand.grp && !s.orders.some(o => o !== cand && o.grp === cand.grp) && !s.grpMissed?.[cand.grp] ? GROUP_BONUS : 0;
-  s.score += rc.value + tip + bonus + rushPts + vipPts + dayPts + grpPts + bentoPts; s.served++; (s.dishCount || (s.dishCount = {}))[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
+  s.score += rc.value + tip + bonus + rushPts + vipPts + dayPts + grpPts + bentoPts + okaPts; s.served++; (s.dishCount || (s.dishCount = {}))[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
   if (bentoDone) s.bentos = (s.bentos || 0) + 1;
   if (!bento || bentoDone) s.orders = s.orders.filter(o => o !== cand);
   p.hold = null;
+  // おかわり: 早く出せた品の少ないふつうの料理は、ときどき同じものをもう一皿（待てる時間は短く、点は1.5倍）。くじは使わない
+  if ((cand.kind === '' || cand.kind === 'kid') && !cand.vip && rc.parts.length <= 2 && cand.left / cand.max > 0.5 && (s.served * 7 + cand.n * 3) % 5 === 0 && s.orders.length < MAX_ORDERS) {
+    const pat = Math.round(PATIENCE(rc.parts.length) * 0.6 * (s.tools.noren ? 1.1 : 1));
+    s.orders.push({ id: cand.id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: 'okawari' });
+    s.okawari = (s.okawari || 0) + 1; fx(s, 'okawari', { name: rc.name });
+  }
   snd(s, 'serve'); if (s.streak >= 2) snd(s, 'streak');
-  fx(s, 'served', { name: rc.name, pts: rc.value, tip, bonus, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid', bento: bento ? `${cand.got}/${cand.need}` : '', bentoPts });
+  fx(s, 'served', { name: rc.name, pts: rc.value, tip, bonus, oka: okaPts, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid', bento: bento ? `${cand.got}/${cand.need}` : '', bentoPts });
   if (!s.orders.length) s.nextOrder = Math.min(s.nextOrder, 60);
 }
 

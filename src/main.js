@@ -169,7 +169,7 @@ function hud() {
       const cv = document.createElement('canvas'); cv.width = 16 * rc.parts.length + 4; cv.height = 16;
       const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
       rc.parts.forEach((p, i) => { const [k, st] = p.split(':'); drawItem(g, { k, st }, 10 + i * 16, 8, 1); });
-      el.innerHTML = `<span class="tn">${o.vip ? '<b class="vtag">常連</b>' : o.kind === 'kid' ? '<b class="vtag kid">子ども</b>' : o.kind === 'group' ? '<b class="vtag grp">団体</b>' : o.kind === 'bento' ? '<b class="vtag bento">弁当</b>' : ''}${rc.name}${o.kind === 'bento' ? ' <b class="bcount"></b>' : ''}</span>`;
+      el.innerHTML = `<span class="tn">${o.vip ? '<b class="vtag">常連</b>' : o.kind === 'kid' ? '<b class="vtag kid">子ども</b>' : o.kind === 'group' ? '<b class="vtag grp">団体</b>' : o.kind === 'okawari' ? '<b class="vtag oka">おかわり</b>' : o.kind === 'bento' ? '<b class="vtag bento">弁当</b>' : ''}${rc.name}${o.kind === 'bento' ? ' <b class="bcount"></b>' : ''}</span>`;
       el.appendChild(cv);
       const pt = document.createElement('div'); pt.className = 'tparts'; pt.textContent = rc.parts.map(p => PART_NAME[p]).join('＋'); el.appendChild(pt);
       const bar = document.createElement('i'); el.appendChild(bar);
@@ -187,6 +187,7 @@ function handleFx() {
   for (const e of s.fx) {
     if (e.t === 'snd') audio.play(e.n);
     else if (e.t === 'msg') toast(e.text);
+    else if (e.t === 'okawari') toast(`「おかわり！」もう一皿「${e.name}」。急げば点が1.5倍`, 1800);
     else if (e.t === 'kid') toast(`子どもが来た！「${e.name}」。待てないけど、早いと心づけがたっぷり`, 2000);
     else if (e.t === 'bento') toast(`お弁当の大口注文！「${e.name}」を${e.n}つ。待ってもらえるのは長め、全部出すと大きなお礼`, 2600);
     else if (e.t === 'catIn') toast('のら猫が入ってきた！ 台の上の料理をねらっている。近づいて追い払おう', 2200);

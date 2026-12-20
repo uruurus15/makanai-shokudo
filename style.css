@@ -111,3 +111,4 @@ h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; colo
 #tools .tool.on { opacity: 1; border-color: #f0a850; color: #ffd890; }
 #tools .tool i { display: none; position: absolute; left: 50%; bottom: 120%; transform: translateX(-50%); white-space: nowrap; font-style: normal; background: rgba(20,12,8,0.95); border: 1px solid #f0a850; padding: 0.2em 0.5em; border-radius: 4px; color: #fbeedc; z-index: 5; }
 #tools .tool:hover i { display: block; }
+.vtag.oka { background: #c8483a; }
