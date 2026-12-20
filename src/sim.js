@@ -333,7 +333,7 @@ function serve(s, t) {
     s.orders.push({ id: cand.id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: 'okawari' });
     s.okawari = (s.okawari || 0) + 1; fx(s, 'okawari', { name: rc.name });
   }
-  snd(s, 'serve'); if (s.streak >= 2) snd(s, 'streak');
+  snd(s, 'serve'); if (s.streak >= 2) snd(s, 'streak'); if (s.streak >= 5 && s.streak % 5 === 0) snd(s, 'hanjo');
   fx(s, 'served', { name: rc.name, pts: rc.value, tip, bonus, oka: okaPts, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid', bento: bento ? `${cand.got}/${cand.need}` : '', bentoPts });
   if (!s.orders.length) s.nextOrder = Math.min(s.nextOrder, 60);
 }

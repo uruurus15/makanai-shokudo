@@ -62,6 +62,7 @@ export function createRenderer(canvas) {
   const g = canvas.getContext('2d');
   g.imageSmoothingEnabled = false;
   const pops = [], steam = [], chips = [], floats = [], trail = [], drops = [];
+  const confetti = []; let hanjo = null; // 連続で出したときのお祝い（5・10・15…連続）
   const guests = new Map(); let shakeT = 0, vig = null;
   let bg = null, bgStage = -1;
 
@@ -143,6 +144,11 @@ export function createRenderer(canvas) {
         if (e.streak >= 2) floats.push({ x, y: y + 12, text: e.streak + '連続', col: '#ff9a5a', life: 70, big: 0 });
         for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2; chips.push({ x, y: y + 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 30 + Math.random() * 20, col: ['#ffe070', '#ff8a5a', '#8ad0ff', '#a8e870'][i % 4] }); }
         const gst = guests.get(e.n); if (gst) { gst.state = 'happy'; gst.t = 0; }
+        if (e.streak >= 5 && e.streak % 5 === 0) {
+          const lv = Math.min(3, e.streak / 5);
+          hanjo = { t: 0, text: lv >= 3 ? '千客万来' : lv === 2 ? '大繁盛' : '好調', n: e.streak, lv };
+          for (let i = 0; i < 30 + lv * 25; i++) confetti.push({ x: Math.random() * VW, y: -10 - Math.random() * 80, vx: (Math.random() - 0.5) * 0.6, vy: 0.6 + Math.random() * 0.8, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 0.3, life: 200 + Math.random() * 80, col: ['#ff8aa0', '#ffe070', '#ffffff', '#ffb0c8', '#f07a50'][i % 5] });
+        }
       }
       else if (e.t === 'leave') { const gst = guests.get(e.n); if (gst) { gst.state = 'angry'; gst.t = 0; } }
       else if (e.t === 'fire') { for (let i = 0; i < 14; i++) steam.push({ x: OX + e.c * T + 4 + Math.random() * 16, y: OY + e.r * T + 6, vy: -0.5 - Math.random() * 0.5, life: 50 + Math.random() * 30, col: '40,36,36' }); }
@@ -242,6 +248,31 @@ export function createRenderer(canvas) {
       g.fillStyle = '#2a1408'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.fillText(p.text, p.x - 14 + dx, p.y - rise + dy);
       g.fillStyle = p.col; g.fillText(p.text, p.x - 14, p.y - rise);
       g.globalAlpha = 1;
+    }
+    // お祝い: 花びらと帯
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const c = confetti[i]; c.x += c.vx + Math.sin((s.f + i * 13) * 0.05) * 0.3; c.y += c.vy; c.a += c.va; c.life--;
+      if (c.life <= 0 || c.y > VH + 10) { confetti.splice(i, 1); continue; }
+      g.fillStyle = c.col; g.globalAlpha = Math.min(1, c.life / 30);
+      g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.fillRect(-2, -1, 4, 2 + Math.abs(Math.sin(c.a)) * 1.5); g.restore();
+    }
+    g.globalAlpha = 1;
+    if (hanjo) {
+      const h = hanjo; h.t++;
+      if (h.t > 130) hanjo = null;
+      else {
+        const k = Math.min(1, h.t / 10), out = h.t > 105 ? (h.t - 105) / 25 : 0, y = 52;
+        g.globalAlpha = Math.max(0, 1 - out);
+        g.fillStyle = 'rgba(120,24,20,0.82)'; g.fillRect(VW / 2 - 90 * k, y - 16, 180 * k, 30);
+        g.fillStyle = '#ffd890'; g.fillRect(VW / 2 - 90 * k, y - 16, 180 * k, 2); g.fillRect(VW / 2 - 90 * k, y + 12, 180 * k, 2);
+        if (k >= 1) {
+          g.textAlign = 'center'; g.font = `bold ${h.lv >= 2 ? 18 : 16}px serif`;
+          g.fillStyle = '#2a0a04'; g.fillText(h.text, VW / 2 + 1, y + 5);
+          g.fillStyle = h.lv >= 2 ? '#ffe070' : '#fff4d8'; g.fillText(h.text, VW / 2, y + 4);
+          g.font = 'bold 8px sans-serif'; g.fillStyle = '#ffd890'; g.fillText(h.n + ' 連続', VW / 2 + 70, y + 8);
+        }
+        g.globalAlpha = 1;
+      }
     }
     if (!vig) { vig = document.createElement('canvas'); vig.width = VW; vig.height = VH; const v = vig.getContext('2d'); const gr = v.createRadialGradient(VW / 2, VH / 2, 120, VW / 2, VH / 2, 300); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.45)'); v.fillStyle = gr; v.fillRect(0, 0, VW, VH); }
     g.drawImage(vig, 0, 0);
