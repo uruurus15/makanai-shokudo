@@ -221,14 +221,16 @@ function finish() {
   save.best[st.id] = Math.max(save.best[st.id] || 0, s.score);
   writeSave();
   achieve(dayCtx(n));
-  $('res-body').innerHTML = `<h2>${n ? 'おつかれさま！' : 'もう一度！'}</h2><div class="bigstars">${starStr(n)}</div><div class="bigscore"><b id="res-score">0</b> 点</div>
+  $('res-body').innerHTML = `<h2>${n ? 'おつかれさま！' : 'もう一度！'}</h2><div class="bigstars" id="res-stars">${'<span class="rs">★</span>'.repeat(3)}</div><div class="bigscore"><b id="res-score">0</b> 点</div>
     <table class="keys"><tr><th>点</th><td>${s.score}（★ ${st.stars.join(' / ')}）</td></tr><tr><th>出した料理</th><td>${s.served} 品</td></tr><tr><th>いちばん長い連続</th><td>${s.bestStreak} 品</td></tr><tr><th>帰ったお客さん</th><td>${s.missed} 人</td></tr>${topDish(s)}${s.bentoDone ? `<tr><th>お弁当の大口注文</th><td>${s.bentos ? "出しきった！" : "出しきれなかった"}</td></tr>` : ""}</table>
     ${n && s.stage + 1 < STAGES.length && prevStars === 0 ? '<p class="lead">次の店が開いた！</p>' : ''}`;
   $('b-res-next').disabled = !(s.stage + 1 < STAGES.length && unlocked(s.stage + 1));
-  setTimeout(() => { show('result'); countUp($('res-score'), s.score); }, 1200);
+  // 点が数え上がるのに合わせて、★の基準を越えたところで1つずつ灯す
+  const goal = st.stars, starEls = [...$("res-stars").children]; let lit = 0;
+  setTimeout(() => { show('result'); countUp($('res-score'), s.score, v => { while (lit < n && v >= goal[lit]) { starEls[lit].classList.add("lit"); audio.play(lit === 2 ? 'hanjo' : 'streak'); lit++; } }); }, 1200);
 }
 
-function countUp(el, to) { const t0 = performance.now(); const tick = () => { const k = Math.min(1, (performance.now() - t0) / 900); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) setTimeout(tick, 30); }; tick(); }
+function countUp(el, to, onv) { const t0 = performance.now(), dur = onv ? 1600 : 900; const tick = () => { const k = Math.min(1, (performance.now() - t0) / dur), v = Math.round(to * (onv ? 1 - Math.pow(1 - k, 2) : 1 - Math.pow(1 - k, 3))); el.textContent = v; if (onv) onv(v); if (k < 1) setTimeout(tick, 30); }; tick(); }
 
 // ---------- ループ ----------
 function frame(t) {

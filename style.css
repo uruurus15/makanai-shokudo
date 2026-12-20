@@ -112,3 +112,6 @@ h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; colo
 #tools .tool i { display: none; position: absolute; left: 50%; bottom: 120%; transform: translateX(-50%); white-space: nowrap; font-style: normal; background: rgba(20,12,8,0.95); border: 1px solid #f0a850; padding: 0.2em 0.5em; border-radius: 4px; color: #fbeedc; z-index: 5; }
 #tools .tool:hover i { display: block; }
 .vtag.oka { background: #c8483a; }
+.bigstars .rs { display: inline-block; color: rgba(255,255,255,0.14); text-shadow: none; }
+.bigstars .rs.lit { color: #ffe070; text-shadow: 0 0 14px rgba(255,220,100,0.7); animation: rslit .5s ease-out; }
+@keyframes rslit { 0% { transform: scale(2.2) rotate(-20deg); opacity: 0.2; } 60% { transform: scale(0.9); opacity: 1; } 100% { transform: none; } }
