@@ -112,6 +112,7 @@ function hud() {
   $('score').textContent = s.score;
   const th = STAGES[s.stage].stars, n = stars(s);
   $('starbar').innerHTML = starStr(n) + (n < 3 ? `<small> あと${th[n] - s.score}点</small>` : '');
+  $('rush').classList.toggle('on', !!s.rush);
   $('streak').textContent = s.streak >= 2 ? `${s.streak}連続 +${4 * Math.min(s.streak - 1, 5)}` : '';
   if (n > lastStars) { lastStars = n; banner('★'.repeat(n), n === 3 ? '満点の店！' : 'あと ' + (th[n] - s.score) + ' 点で次の★'); audio.play('star'); $('starbar').classList.remove('pop'); void $('starbar').offsetWidth; $('starbar').classList.add('pop'); }
   // 注文の札
@@ -143,7 +144,8 @@ function handleFx() {
   for (const e of s.fx) {
     if (e.t === 'snd') audio.play(e.n);
     else if (e.t === 'msg') toast(e.text);
-    else if (e.t === 'served') { toast(`${e.name}　+${e.pts}${e.tip ? `　心づけ +${e.tip}` : ''}${e.bonus ? `　${e.streak}連続 +${e.bonus}` : ''}`, 1600); const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('done'); setTimeout(() => el.remove(), 380); } }
+    else if (e.t === 'rush') { if (e.on) banner('混雑時間！', '注文が次々に来る・料理の点 1.5倍'); else toast('ひと息ついた。混雑がおさまった', 1800); }
+    else if (e.t === 'served') { toast(`${e.name}　+${e.pts}${e.tip ? `　心づけ +${e.tip}` : ''}${e.bonus ? `　${e.streak}連続 +${e.bonus}` : ''}${e.rush ? `　混雑 +${e.rush}` : ''}`, 1600); const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('done'); setTimeout(() => el.remove(), 380); } }
     else if (e.t === 'miss') toast(`${e.name}のお客さんが帰ってしまった（-10）`, 2000);
     else if (e.t === 'leave') { const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('gone'); setTimeout(() => el.remove(), 380); } }
   }

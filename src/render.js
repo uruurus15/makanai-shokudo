@@ -291,6 +291,12 @@ export function createRenderer(canvas) {
   let dark = null;
   function ambienceFront(s) {
     const f = s.f;
+    if (s.rush) { // 混雑: 縁がほんのり赤く脈打つ
+      const k = 0.10 + 0.06 * Math.sin(f * 0.12);
+      const gr = g.createRadialGradient(VW / 2, VH / 2, VH * 0.45, VW / 2, VH / 2, VW * 0.62);
+      gr.addColorStop(0, 'rgba(255,80,40,0)'); gr.addColorStop(1, `rgba(255,80,40,${k})`);
+      g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+    }
     if (s.stage === 0) { // 朝の光
       const k = 0.06 + Math.sin(f * 0.01) * 0.02;
       g.fillStyle = `rgba(255,240,200,${k})`;

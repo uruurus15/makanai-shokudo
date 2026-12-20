@@ -42,7 +42,7 @@ export const RECIPES = {
 
 // ステージ: 16×9 の地図、出る料理と重み、時間、星の基準
 export const STAGES = [
-  { id: 1, name: '朝の屋台', sub: 'おにぎりと浅漬けから', time: 150, interval: 20, pool: { onigiri: 3, tsuke: 2, yaki: 2 }, stars: [95, 215, 345],
+  { id: 1, name: '朝の屋台', sub: 'おにぎりと浅漬けから', time: 150, interval: 20, pool: { onigiri: 3, tsuke: 2, yaki: 2 }, stars: [100, 225, 360],
     map: [
       '##RR#NN#CC#FF###',
       '#..............S',
@@ -54,7 +54,7 @@ export const STAGES = [
       '#..............#',
       '###PP##YY#######',
     ] },
-  { id: 2, name: '昼の定食屋', sub: '卵焼きと冷奴が加わる', time: 180, interval: 18, pool: { onigiri: 2, yaki: 2, tamago: 2, yakko: 2, tsuke: 1 }, stars: [95, 210, 335],
+  { id: 2, name: '昼の定食屋', sub: '卵焼きと冷奴が加わる', time: 180, interval: 18, pool: { onigiri: 2, yaki: 2, tamago: 2, yakko: 2, tsuke: 1 }, stars: [100, 220, 350],
     map: [
       '#RR#EE#FF#TT#GG#',
       '#..............S',
@@ -66,7 +66,7 @@ export const STAGES = [
       '#..............#',
       '####PP##NN##CC##',
     ] },
-  { id: 3, name: '雨の日の台所', sub: '味噌汁と玉子丼', time: 180, interval: 18, pool: { miso: 2, tamadon: 2, onigiri: 2, yakko: 1, tamago: 1 }, stars: [85, 190, 305],
+  { id: 3, name: '雨の日の台所', sub: '味噌汁と玉子丼', time: 180, interval: 18, pool: { miso: 2, tamadon: 2, onigiri: 2, yakko: 1, tamago: 1 }, stars: [90, 200, 320],
     map: [
       '##RR##EE##TT##G#',
       'B..............S',
@@ -78,7 +78,7 @@ export const STAGES = [
       'Y..............#',
       '#YNN#####GG#####',
     ] },
-  { id: 4, name: '細長い厨房', sub: '行ったり来たりの多い台所', time: 180, interval: 17, pool: { teishoku: 1, yaki: 2, miso: 2, onigiri: 2, tsuke: 1 }, stars: [80, 180, 290],
+  { id: 4, name: '細長い厨房', sub: '行ったり来たりの多い台所', time: 180, interval: 17, pool: { teishoku: 1, yaki: 2, miso: 2, onigiri: 2, tsuke: 1 }, stars: [85, 190, 305],
     map: [
       '#RR#FF#TT#GG#NN#',
       '#..............#',
@@ -90,7 +90,7 @@ export const STAGES = [
       'P..............Y',
       '#P#CC######EE#Y#',
     ] },
-  { id: 5, name: '祭りの夜', sub: '全部の料理が入り乱れる', time: 210, interval: 15, pool: { teishoku: 2, tamadon: 2, miso: 2, yakko: 1, onigiri: 2, yaki: 1, tamago: 1, tsuke: 1 }, stars: [110, 250, 400],
+  { id: 5, name: '祭りの夜', sub: '全部の料理が入り乱れる', time: 210, interval: 15, pool: { teishoku: 2, tamadon: 2, miso: 2, yakko: 1, onigiri: 2, yaki: 1, tamago: 1, tsuke: 1 }, stars: [115, 265, 420],
     map: [
       '#RR#FF#EE#TT#GG#',
       'B..............S',
@@ -102,7 +102,7 @@ export const STAGES = [
       'Y......##......Y',
       '#Y#NN######CC#Y#',
     ] },
-  { id: 6, name: '年越しの台所', sub: '揚げ鍋でエビ天・天丼', time: 210, interval: 15, pool: { tendon: 3, ebiten: 2, tenmori: 2, miso: 2, onigiri: 2, teishoku: 1 }, stars: [115, 260, 420],
+  { id: 6, name: '年越しの台所', sub: '揚げ鍋でエビ天・天丼', time: 210, interval: 15, pool: { tendon: 3, ebiten: 2, tenmori: 2, miso: 2, onigiri: 2, teishoku: 1 }, stars: [120, 275, 440],
     map: [
       '#RR#HH#TT#GG#FF#',
       'B..............S',

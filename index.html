@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>まかない食堂</title>
 <meta name="description" content="注文に合わせて切って、煮て、焼いて、盛り付けて出す。ひとりで厨房を回す料理アクション。ブラウザで遊べます。">
-<link rel="stylesheet" href="style.css?v=2026.12.20c">
-<script type="importmap">{"imports":{"./src/audio.js":"./src/audio.js?v=2026.12.20c","./src/data.js":"./src/data.js?v=2026.12.20c","./src/input.js":"./src/input.js?v=2026.12.20c","./src/main.js":"./src/main.js?v=2026.12.20c","./src/render.js":"./src/render.js?v=2026.12.20c","./src/sim.js":"./src/sim.js?v=2026.12.20c","./src/version.js":"./src/version.js?v=2026.12.20c"}}</script>
+<link rel="stylesheet" href="style.css?v=2026.12.20d">
+<script type="importmap">{"imports":{"./src/audio.js":"./src/audio.js?v=2026.12.20d","./src/data.js":"./src/data.js?v=2026.12.20d","./src/input.js":"./src/input.js?v=2026.12.20d","./src/main.js":"./src/main.js?v=2026.12.20d","./src/render.js":"./src/render.js?v=2026.12.20d","./src/sim.js":"./src/sim.js?v=2026.12.20d","./src/version.js":"./src/version.js?v=2026.12.20d"}}</script>
 </head>
 <body>
 <div id="wrap">
@@ -18,6 +18,7 @@
         <div id="stage-name"></div>
         <div class="row2"><span id="time">0:00</span><span class="sc"><b id="score">0</b>点</span></div>
         <div id="starbar"></div>
+        <div id="rush">混雑 ×1.5</div>
         <div id="streak"></div>
       </div>
       <button id="b-pause" title="ポーズ (Esc)">Ⅱ</button>
@@ -46,7 +47,7 @@
       <tr><th>Esc</th><td>ポーズ</td></tr>
     </table>
     <p class="tips">上の札が注文です。材料の箱から取り、まな板で切る・鍋で煮る（米・切った豆腐）・フライパンで焼く（魚・卵）をして、お皿にのせて受け渡し口へ。<br>
-    鍋・フライパン・揚げ鍋（エビ）は置いておけば勝手に火が通りますが、放っておくと焦げます（赤く点滅したら急いで）。お皿を持ったまま鍋に向かうと、じかにのせられます。<br>
+    途中の「混雑時間」は注文が次々に来て料理の点が1.5倍。鍋・フライパン・揚げ鍋（エビ）は置いておけば勝手に火が通りますが、放っておくと焦げます（赤く点滅したら急いで）。お皿を持ったまま鍋に向かうと、じかにのせられます。<br>
     早く出すほど心づけ（おまけの点）がもらえます。お客さんを帰さずに続けて出すと「連続」のおまけも増えていきます。待たせすぎるとお客さんは帰ってしまいます。ゲームパッドは A で持つ、X・B で切る。</p>
     <div class="menu row"><button id="b-how-back">もどる</button></div>
   </div>
@@ -70,6 +71,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="src/main.js?v=2026.12.20c"></script>
+<script type="module" src="src/main.js?v=2026.12.20d"></script>
 </body>
 </html>
