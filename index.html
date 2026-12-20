@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>まかない食堂</title>
 <meta name="description" content="注文に合わせて切って、煮て、焼いて、盛り付けて出す。ひとりで厨房を回す料理アクション。ブラウザで遊べます。">
-<link rel="stylesheet" href="style.css?v=2026.12.21d">
-<script type="importmap">{"imports":{"./src/audio.js":"./src/audio.js?v=2026.12.21d","./src/data.js":"./src/data.js?v=2026.12.21d","./src/input.js":"./src/input.js?v=2026.12.21d","./src/main.js":"./src/main.js?v=2026.12.21d","./src/render.js":"./src/render.js?v=2026.12.21d","./src/sim.js":"./src/sim.js?v=2026.12.21d","./src/version.js":"./src/version.js?v=2026.12.21d"}}</script>
+<link rel="stylesheet" href="style.css?v=2026.12.21e">
+<script type="importmap">{"imports":{"./src/ach.js":"./src/ach.js?v=2026.12.21e","./src/audio.js":"./src/audio.js?v=2026.12.21e","./src/data.js":"./src/data.js?v=2026.12.21e","./src/input.js":"./src/input.js?v=2026.12.21e","./src/main.js":"./src/main.js?v=2026.12.21e","./src/render.js":"./src/render.js?v=2026.12.21e","./src/sim.js":"./src/sim.js?v=2026.12.21e","./src/version.js":"./src/version.js?v=2026.12.21e"}}</script>
 </head>
 <body>
 <div id="wrap">
@@ -32,11 +32,17 @@
     <div class="logo"><small>Makanai Shokudo</small>まかない食堂</div>
     <p class="lead">注文の札を見て、切って、煮て、焼いて、お皿にのせて出そう。</p>
     <div id="stages"></div>
-    <div class="menu row"><button id="b-howto">あそびかた</button><button id="b-sound">音：あり</button></div>
+    <div class="menu row"><button id="b-howto">あそびかた</button><button id="b-ach">実績</button><button id="b-sound">音：あり</button></div>
     <div id="title-info"></div>
     <div id="ver"></div>
   </div>
 
+  <div id="scr-ach" class="scr dim">
+    <h2>実績 <small id="ach-count"></small></h2>
+    <div id="ach-list"></div>
+    <div class="menu row"><button id="b-ach-back">もどる</button></div>
+  </div>
+  <div id="achpop"></div>
   <div id="scr-howto" class="scr dim">
     <h2>あそびかた</h2>
     <table class="keys">
@@ -71,6 +77,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="src/main.js?v=2026.12.21d"></script>
+<script type="module" src="src/main.js?v=2026.12.21e"></script>
 </body>
 </html>

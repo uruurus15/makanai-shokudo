@@ -91,3 +91,16 @@ h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; colo
 .vtag.bento { background: #6a8a2a; }
 .ticket.bento { background: #f0f4e0; box-shadow: 0 0 0 2px #6a8a2a, 0 2px 0 rgba(0,0,0,0.4); }
 .bcount { color: #4a6a1a; }
+
+#ach-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35em 0.8em; max-width: 46em; margin: 0.5em auto; text-align: left; }
+.achrow { padding: 0.35em 0.6em; border-radius: 6px; background: rgba(40,26,18,0.88); border: 1px solid #6a4a34; opacity: 0.6; }
+.achrow b { display: block; font-size: 0.95em; }
+.achrow span { font-size: 0.78em; opacity: 0.85; }
+.achrow.got { opacity: 1; border-color: #f0a850; box-shadow: 0 0 8px rgba(240,168,80,0.3); }
+.achrow.got b { color: #ffcf80; }
+#achpop { position: absolute; right: 1em; top: 3.2em; z-index: 50; min-width: 14em; padding: 0.5em 0.9em; border-radius: 8px; background: rgba(36,22,14,0.94); border: 2px solid #f0a850; color: #fbeedc; box-shadow: 0 0 14px rgba(240,168,80,0.45); pointer-events: none; opacity: 0; transform: translateX(20px); }
+#achpop small { display: block; font-size: 0.72em; letter-spacing: 0.3em; color: #f0a850; }
+#achpop b { display: block; }
+#achpop i { font-style: normal; font-size: 0.78em; opacity: 0.85; }
+#achpop.go { animation: achpop 2.5s ease both; }
+@keyframes achpop { 0% { opacity: 0; transform: translateX(20px); } 10%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(10px); } }

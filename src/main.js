@@ -1,5 +1,6 @@
 // main.js — 画面・操作・ループ・保存
 import { VW, VH, K, RECIPES, STAGES, PART_NAME , DAILY_MODS, dailyFor } from './data.js';
+import { ACH, checkAch } from './ach.js';
 import { newGame, step, stars, itemName } from './sim.js';
 import { createRenderer, drawItem } from './render.js';
 import { readInput, onKey, clearInput } from './input.js';
@@ -24,7 +25,34 @@ function fit() {
 window.addEventListener('resize', fit); fit();
 
 // ---------- 画面 ----------
-const screens = ['title', 'howto', 'pause', 'result'];
+const screens = ['title', 'howto', 'pause', 'result', 'ach'];
+// 実績
+let achQ = [], achBusy = false;
+function achieve(c) {
+  const got = checkAch(save, c);
+  if (!got.length) return;
+  writeSave();
+  achQ.push(...got); if (!achBusy) popAch();
+}
+function dayCtx(n) { return { stars: n || 0, served: s.served, missed: s.missed, bestStreak: s.bestStreak, bentos: s.bentos || 0, dishCount: s.dishCount, score: s.score }; }
+function popAch() {
+  const a = achQ.shift(); if (!a) { achBusy = false; return; }
+  achBusy = true;
+  const el = $('achpop'); el.innerHTML = `<small>実績</small><b>${a.name}</b><i>${a.desc}</i>`;
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  audio.play('star');
+  setTimeout(popAch, 2600);
+}
+function buildAch() {
+  const box = $('ach-list'); box.innerHTML = '';
+  const have = save.ach || {};
+  for (const a of ACH) {
+    const d = document.createElement('div'); d.className = 'achrow' + (have[a.id] ? ' got' : '');
+    d.innerHTML = `<b>${have[a.id] ? '★' : '☆'} ${a.name}</b><span>${a.desc}</span>`;
+    box.appendChild(d);
+  }
+  $('ach-count').textContent = `${ACH.filter(a => have[a.id]).length} / ${ACH.length}`;
+}
 function show(name) {
   if (name !== mode) shownAt = performance.now();
   mode = name;
@@ -37,6 +65,9 @@ function show(name) {
 const guard = () => performance.now() - shownAt < 420;
 function click(id, fn) { $(id).addEventListener('click', () => { if (guard()) return; audio.unlock(); audio.play('click'); fn(); }); }
 click('b-howto', () => show('howto'));
+click('b-ach', () => { buildAch(); show('ach'); });
+click('b-ach-back', () => show('title'));
+if (checkAch(save).length) writeSave();
 click('b-how-back', () => show('title'));
 click('b-resume', () => show('play'));
 click('b-retry', () => startStage(s.stage));
@@ -169,7 +200,7 @@ function topDish(s) { const e = Object.entries(s.dishCount || {}).sort((a, b) =>
 function finish() {
   if (s.daily) {
     const d = s.daily; const mine = save.daily && save.daily.key === d.key ? save.daily : { key: d.key, best: 0, tries: 0 };
-    const rec = s.score > mine.best; mine.tries++; mine.best = Math.max(mine.best, s.score); save.daily = mine; writeSave();
+    const rec = s.score > mine.best; mine.tries++; mine.best = Math.max(mine.best, s.score); save.daily = mine; writeSave(); achieve(dayCtx(0));
     $('res-body').innerHTML = `<h2>今日のまかない</h2><div class="bigscore"><b id="res-score">0</b> 点</div>
       <table class="keys"><tr><th>今日のいちばん</th><td>${mine.best} 点（${mine.tries} 回目）</td></tr><tr><th>出した料理</th><td>${s.served} 品</td></tr><tr><th>いちばん長い連続</th><td>${s.bestStreak} 品</td></tr><tr><th>帰ったお客さん</th><td>${s.missed} 人</td></tr>${topDish(s)}${s.bentoDone ? `<tr><th>お弁当の大口注文</th><td>${s.bentos ? "出しきった！" : "出しきれなかった"}</td></tr>` : ""}</table>
       ${rec && mine.tries > 1 ? '<p class="lead">今日の記録を更新！</p>' : ''}<p class="lead"><small>お題は日付が変わると入れかわります</small></p>`;
@@ -182,6 +213,7 @@ function finish() {
   save.stars[st.id] = Math.max(prevStars, n);
   save.best[st.id] = Math.max(save.best[st.id] || 0, s.score);
   writeSave();
+  achieve(dayCtx(n));
   $('res-body').innerHTML = `<h2>${n ? 'おつかれさま！' : 'もう一度！'}</h2><div class="bigstars">${starStr(n)}</div><div class="bigscore"><b id="res-score">0</b> 点</div>
     <table class="keys"><tr><th>点</th><td>${s.score}（★ ${st.stars.join(' / ')}）</td></tr><tr><th>出した料理</th><td>${s.served} 品</td></tr><tr><th>いちばん長い連続</th><td>${s.bestStreak} 品</td></tr><tr><th>帰ったお客さん</th><td>${s.missed} 人</td></tr>${topDish(s)}${s.bentoDone ? `<tr><th>お弁当の大口注文</th><td>${s.bentos ? "出しきった！" : "出しきれなかった"}</td></tr>` : ""}</table>
     ${n && s.stage + 1 < STAGES.length && prevStars === 0 ? '<p class="lead">次の店が開いた！</p>' : ''}`;
