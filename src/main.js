@@ -246,7 +246,8 @@ function frame(t) {
       handleFx();
       if (s.over) { finish(); mode = 'done'; break; }
     }
-    R.draw(s); hud();
+    // 描画は進んだフレームだけ（粒や文字の動きを描画の中で進めているので、120Hz などの画面で速くならないように）
+    if (n > 0) R.draw(s); hud();
   } else if (s) { acc = 0; readInput(); R.draw(s); }
   else { acc = 0; readInput(); drawTitleBg(); }
   requestAnimationFrame(frame);
