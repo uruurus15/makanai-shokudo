@@ -246,9 +246,13 @@ export function createRenderer(canvas) {
     const mood = gst.state === 'happy' ? 2 : gst.state === 'angry' ? 0 : gst.o.left / gst.o.max > 0.5 ? 2 : gst.o.left / gst.o.max > 0.25 ? 1 : 0;
     g.globalAlpha = gst.state === 'wait' ? 1 : Math.max(0, 1 - gst.t / 60);
     g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x, y + 9, 6, 2.5, 0, 0, 7); g.fill();
-    g.fillStyle = CLOTH[h % CLOTH.length]; g.fillRect(x - 5, y - 1 + bob, 10, 10);
+    const vip = gst.o && gst.o.vip;
+    if (vip && gst.state === 'wait') { const k = 0.25 + 0.15 * Math.sin(f * 0.15); g.fillStyle = `rgba(255,210,80,${k})`; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); }
+    g.fillStyle = vip ? '#d8a030' : CLOTH[h % CLOTH.length]; g.fillRect(x - 5, y - 1 + bob, 10, 10);
+    if (vip) { g.fillStyle = '#8a2a2a'; g.fillRect(x - 5, y + 3 + bob, 10, 2); }
     g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(x, y - 5 + bob, 5, 0, 7); g.fill();
     g.fillStyle = HAIR[(h >> 4) % HAIR.length]; g.fillRect(x - 5, y - 10 + bob, 10, 3); g.fillRect(x + 3, y - 8 + bob, 2, 3);
+    if (vip) { g.fillStyle = '#3a2a20'; g.fillRect(x - 7, y - 11 + bob, 14, 2); g.fillRect(x - 4, y - 14 + bob, 8, 3); }
     g.fillStyle = '#3a2a20'; g.fillRect(x - 3, y - 6 + bob, 1, 1); g.fillRect(x - 1, y - 6 + bob, 1, 1);
     if (mood === 2) { g.fillRect(x - 3, y - 3 + bob, 3, 1); }
     else if (mood === 1) { g.fillRect(x - 3, y - 3 + bob, 2, 1); }

@@ -74,3 +74,7 @@ h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; colo
 #rush { display: none; color: #fff; background: #c8402a; border-radius: 3px; padding: 0 6px; font-size: 0.9em; text-align: center; animation: rushpulse 0.8s ease-in-out infinite alternate; }
 #rush.on { display: block; }
 @keyframes rushpulse { from { background: #c8402a; } to { background: #ff6a3a; } }
+
+.ticket.vip { background: #fff1c0; box-shadow: 0 0 0 2px #e0a830, 0 2px 0 rgba(0,0,0,0.4); }
+.ticket.vip i { background: #e0a830; }
+.vtag { background: #c8402a; color: #fff; border-radius: 3px; padding: 0 3px; margin-right: 3px; font-size: 0.8em; }

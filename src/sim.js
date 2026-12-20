@@ -96,7 +96,7 @@ export function step(s, inp) {
   }
   // 注文
   for (const o of s.orders) o.left--;
-  for (const o of s.orders.filter(o => o.left <= 0)) { s.missed++; s.score = Math.max(0, s.score - 10); s.streak = 0; snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); fx(s, 'shake', { n: 8 }); fx(s, 'leave', { n: o.n }); }
+  for (const o of s.orders.filter(o => o.left <= 0)) { s.missed++; s.score = Math.max(0, s.score - (o.vip ? 20 : 10)); s.streak = 0; snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); fx(s, 'shake', { n: 8 }); fx(s, 'leave', { n: o.n }); }
   s.orders = s.orders.filter(o => o.left > 0);
   { // 混雑時間
     const el = 1 - s.timeLeft / (st.time * 60), on = el >= RUSH[0] && el < RUSH[1];
@@ -111,7 +111,7 @@ export function step(s, inp) {
   if (--s.timeLeft <= 0) { s.timeLeft = 0; s.over = true; snd(s, 'end'); }
 }
 
-export const RUSH = [0.45, 0.65], RUSH_MUL = 1.5;
+export const RUSH = [0.45, 0.65], RUSH_MUL = 1.5, VIP_P = 0.16;
 let orderSeq = 0;
 function newOrder(s) {
   const pool = STAGES[s.stage].pool;
@@ -119,8 +119,12 @@ function newOrder(s) {
   let x = rnd(s) * tot, id = Object.keys(pool)[0];
   for (const [k, w] of Object.entries(pool)) { x -= w; if (x < 0) { id = k; break; } }
   const n = RECIPES[id].parts.length;
-  s.orders.push({ id, left: PATIENCE(n), max: PATIENCE(n), n: ++orderSeq });
-  snd(s, 'order');
+  const el = 1 - s.timeLeft / (STAGES[s.stage].time * 60);
+  const vip = el > 0.15 && !s.orders.some(o => o.vip) && rnd(s) < VIP_P;
+  const pat = Math.round(PATIENCE(n) * (vip ? 0.7 : 1));
+  s.orders.push({ id, left: pat, max: pat, n: ++orderSeq, vip });
+  snd(s, vip ? 'vip' : 'order');
+  if (vip) fx(s, 'vip', { name: RECIPES[id].name });
 }
 
 // 皿に部品をのせられるか
@@ -204,11 +208,12 @@ function serve(s, t) {
   s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
   const bonus = s.streak >= 2 ? 4 * Math.min(s.streak - 1, 5) : 0;
   const rushPts = s.rush ? Math.round(rc.value * (RUSH_MUL - 1)) : 0;
-  s.score += rc.value + tip + bonus + rushPts; s.served++;
+  const vipPts = cand.vip ? rc.value : 0;
+  s.score += rc.value + tip + bonus + rushPts + vipPts; s.served++; if (cand.vip) s.vips = (s.vips || 0) + 1;
   s.orders = s.orders.filter(o => o !== cand);
   p.hold = null;
   snd(s, 'serve'); if (s.streak >= 2) snd(s, 'streak');
-  fx(s, 'served', { name: rc.name, pts: rc.value, tip, bonus, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts });
+  fx(s, 'served', { name: rc.name, pts: rc.value, tip, bonus, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts });
   if (!s.orders.length) s.nextOrder = Math.min(s.nextOrder, 60);
 }
 
