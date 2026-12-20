@@ -62,7 +62,8 @@ export function createRenderer(canvas) {
   const g = canvas.getContext('2d');
   g.imageSmoothingEnabled = false;
   const pops = [], steam = [], chips = [], floats = [], trail = [], drops = [];
-  const confetti = []; let hanjo = null; // 連続で出したときのお祝い（5・10・15…連続）
+  const confetti = []; let hanjo = null;
+  const flyers = []; // 出した料理が受け渡し口からお客さんの手へ飛ぶ // 連続で出したときのお祝い（5・10・15…連続）
   const guests = new Map(); let shakeT = 0, vig = null;
   let bg = null, bgStage = -1;
 
@@ -143,7 +144,7 @@ export function createRenderer(canvas) {
         floats.push({ x, y, text: '+' + (e.pts + e.tip + e.bonus + (e.oka || 0)), col: '#ffe070', life: 70, big: 1 });
         if (e.streak >= 2) floats.push({ x, y: y + 12, text: e.streak + '連続', col: '#ff9a5a', life: 70, big: 0 });
         for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2; chips.push({ x, y: y + 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 30 + Math.random() * 20, col: ['#ffe070', '#ff8a5a', '#8ad0ff', '#a8e870'][i % 4] }); }
-        const gst = guests.get(e.n); if (gst) { gst.state = 'happy'; gst.t = 0; }
+        const gst = guests.get(e.n); if (gst) { gst.state = 'happy'; gst.t = 0; if (RECIPES[e.id]) flyers.push({ gst, item: { plate: true, parts: [...RECIPES[e.id].parts].sort() }, x0: x, y0: y + 4, t: 0 }); }
         if (e.streak >= 5 && e.streak % 5 === 0) {
           const lv = Math.min(3, e.streak / 5);
           hanjo = { t: 0, text: lv >= 3 ? '千客万来' : lv === 2 ? '大繁盛' : '好調', n: e.streak, lv };
@@ -306,6 +307,19 @@ export function createRenderer(canvas) {
       } else if (gst.state === 'happy') { gst.x += 0.6; gst.y -= gst.t < 12 ? 1.5 - gst.t * 0.12 : 0; if (gst.t > 50) { guests.delete(gst.n); continue; } }
       else { gst.y += 1.6; if (gst.t > 60) { guests.delete(gst.n); continue; } }
       drawGuest(gst, s.f);
+      if (gst.carry) { // 受け取った料理を両手で持って帰る（湯気つき）
+        const a = Math.max(0, 1 - gst.t / 60), cx = gst.x + 7, cy = gst.y + 1;
+        g.globalAlpha = a; drawItem(g, gst.carry, cx, cy, 0.7);
+        if ((s.f + gst.n * 7) % 10 === 0 && a > 0.3) steam.push({ x: cx - 2 + Math.random() * 4, y: cy - 4, vy: -0.4, life: 26, col: '255,255,255' });
+        g.globalAlpha = 1;
+      }
+    }
+    for (let i = flyers.length - 1; i >= 0; i--) {
+      const fl = flyers[i]; fl.t++;
+      const k = Math.min(1, fl.t / 16), tx = fl.gst.x + 7, ty = fl.gst.y + 1;
+      const x = fl.x0 + (tx - fl.x0) * k, y = fl.y0 + (ty - fl.y0) * k - Math.sin(k * Math.PI) * 16;
+      if (k >= 1 || !guests.has(fl.gst.n)) { fl.gst.carry = fl.item; flyers.splice(i, 1); continue; }
+      drawItem(g, fl.item, x, y, 0.75 + Math.sin(k * Math.PI) * 0.25);
     }
   }
   const HAIR = ['#3a2a20', '#6a4a2a', '#2a2a30', '#a8a0a0', '#8a3a20'], CLOTH = ['#a84a4a', '#4a7aa8', '#5a9a5a', '#a88a3a', '#8a5aa8', '#4a8a8a'];
