@@ -87,3 +87,7 @@ h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; colo
 .ticket.group { background: #e8eef8; box-shadow: 0 0 0 2px #5a7ab0, 0 2px 0 rgba(0,0,0,0.4); }
 .vtag.kid { background: #d89a20; }
 .vtag.grp { background: #3a5a9a; }
+
+.vtag.bento { background: #6a8a2a; }
+.ticket.bento { background: #f0f4e0; box-shadow: 0 0 0 2px #6a8a2a, 0 2px 0 rgba(0,0,0,0.4); }
+.bcount { color: #4a6a1a; }

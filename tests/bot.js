@@ -44,7 +44,8 @@ function plan(s, reserved) {
   // 注文に合わない残りのお皿が多いときは中身を捨てる
   const stale = tilesOf(s, 'counter', t => t.item && t.item.plate && t.item.parts.length && !s.orders.some(od => RECIPES[od.id].parts.every(x => x === undefined) || keyOf(t.item.parts) === keyOf(RECIPES[od.id].parts)));
   if (stale.length >= 2) { const t0 = stale[0]; steps.push(...actAt(() => t0), ...actAt(() => near(s, tilesOf(s, 'trash'))), ...actAt(() => near(s, tilesOf(s, 'counter', t => !t.item)))); return steps; }
-  const o = s.orders.slice().sort((a, b) => a.left - b.left)[0];
+  const urg = o => o.kind === 'bento' ? o.left * 0.3 : o.left;
+  const o = s.orders.slice().sort((a, b) => urg(a) - urg(b))[0];
   if (!o) return [() => (s.orders.length ? 'done' : 0)];
   reserved.clear();
   const parts = RECIPES[o.id].parts;

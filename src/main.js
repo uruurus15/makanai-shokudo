@@ -136,7 +136,7 @@ function hud() {
       const cv = document.createElement('canvas'); cv.width = 16 * rc.parts.length + 4; cv.height = 16;
       const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
       rc.parts.forEach((p, i) => { const [k, st] = p.split(':'); drawItem(g, { k, st }, 10 + i * 16, 8, 1); });
-      el.innerHTML = `<span class="tn">${o.vip ? '<b class="vtag">常連</b>' : o.kind === 'kid' ? '<b class="vtag kid">子ども</b>' : o.kind === 'group' ? '<b class="vtag grp">団体</b>' : ''}${rc.name}</span>`;
+      el.innerHTML = `<span class="tn">${o.vip ? '<b class="vtag">常連</b>' : o.kind === 'kid' ? '<b class="vtag kid">子ども</b>' : o.kind === 'group' ? '<b class="vtag grp">団体</b>' : o.kind === 'bento' ? '<b class="vtag bento">弁当</b>' : ''}${rc.name}${o.kind === 'bento' ? ' <b class="bcount"></b>' : ''}</span>`;
       el.appendChild(cv);
       const pt = document.createElement('div'); pt.className = 'tparts'; pt.textContent = rc.parts.map(p => PART_NAME[p]).join('＋'); el.appendChild(pt);
       const bar = document.createElement('i'); el.appendChild(bar);
@@ -145,6 +145,7 @@ function hud() {
     const k = o.left / o.max;
     const bar = el.querySelector('i'); bar.style.width = (k * 100) + '%';
     el.classList.toggle('hurry', k < 0.25);
+    if (o.kind === 'bento') { const b = el.querySelector('.bcount'); const txt = `${o.got}/${o.need}`; if (b.textContent !== txt) b.textContent = txt; }
   }
   $('hold').textContent = s.p.hold ? '持っている: ' + itemName(s.p.hold) : '';
 }
@@ -154,10 +155,11 @@ function handleFx() {
     if (e.t === 'snd') audio.play(e.n);
     else if (e.t === 'msg') toast(e.text);
     else if (e.t === 'kid') toast(`子どもが来た！「${e.name}」。待てないけど、早いと心づけがたっぷり`, 2000);
+    else if (e.t === 'bento') toast(`お弁当の大口注文！「${e.name}」を${e.n}つ。待ってもらえるのは長め、全部出すと大きなお礼`, 2600);
     else if (e.t === 'group') toast(`団体さま！「${e.name}」を2つ。両方出すとお礼 +30`, 2200);
     else if (e.t === 'vip') toast(`常連さんが来た！「${e.name}」を早めに。点が2倍`, 2000);
     else if (e.t === 'rush') { if (e.on) banner('混雑時間！', '注文が次々に来る・料理の点 1.5倍'); else toast('ひと息ついた。混雑がおさまった', 1800); }
-    else if (e.t === 'served') { toast(`${e.name}　+${e.pts}${e.tip ? `　心づけ +${e.tip}` : ''}${e.bonus ? `　${e.streak}連続 +${e.bonus}` : ''}${e.rush ? `　混雑 +${e.rush}` : ''}${e.grp ? `　団体さま +${e.grp}` : ''}${e.vip ? `　常連さん +${e.vip}` : ''}`, 1600); const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('done'); setTimeout(() => el.remove(), 380); } }
+    else if (e.t === 'served') { toast(`${e.name}　+${e.pts}${e.tip ? `　心づけ +${e.tip}` : ''}${e.bonus ? `　${e.streak}連続 +${e.bonus}` : ''}${e.rush ? `　混雑 +${e.rush}` : ''}${e.grp ? `　団体さま +${e.grp}` : ''}${e.bento ? `　お弁当 ${e.bento}` : ''}${e.bentoPts ? `　大口のお礼 +${e.bentoPts}` : ''}${e.vip ? `　常連さん +${e.vip}` : ''}`, 1600); const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('done'); setTimeout(() => el.remove(), 380); } }
     else if (e.t === 'miss') toast(`${e.name}のお客さんが帰ってしまった（-10）`, 2000);
     else if (e.t === 'leave') { const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('gone'); setTimeout(() => el.remove(), 380); } }
   }

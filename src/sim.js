@@ -96,13 +96,14 @@ export function step(s, inp) {
   }
   // 注文
   for (const o of s.orders) o.left--;
-  for (const o of s.orders.filter(o => o.left <= 0)) { if (o.grp) (s.grpMissed || (s.grpMissed = {}))[o.grp] = true; s.missed++; s.score = Math.max(0, s.score - (o.vip ? 20 : 10)); s.streak = 0; snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); fx(s, 'shake', { n: 8 }); fx(s, 'leave', { n: o.n }); }
+  for (const o of s.orders.filter(o => o.left <= 0)) { if (o.grp) (s.grpMissed || (s.grpMissed = {}))[o.grp] = true; s.missed++; s.score = Math.max(0, s.score - (o.vip || o.kind === 'bento' ? 20 : 10)); s.streak = 0; snd(s, 'miss'); fx(s, 'miss', { name: RECIPES[o.id].name }); fx(s, 'shake', { n: 8 }); fx(s, 'leave', { n: o.n }); }
   s.orders = s.orders.filter(o => o.left > 0);
   { // 混雑時間
     const el = 1 - s.timeLeft / (st.time * 60), on = el >= RUSH[0] && el < RUSH[1];
     if (on && !s.rush) { s.rush = true; s.nextOrder = Math.min(s.nextOrder, 30); fx(s, 'rush', { on: true }); snd(s, 'rush'); }
     else if (!on && s.rush) { s.rush = false; fx(s, 'rush', { on: false }); }
   }
+  if (!s.bentoDone && s.stage >= 2 && s.orders.length < MAX_ORDERS && 1 - s.timeLeft / (st.time * 60) >= BENTO_AT) { s.bentoDone = true; newBento(s); }
   if (--s.nextOrder <= 0) {
     if (s.orders.length < MAX_ORDERS) newOrder(s);
     const elapsed = 1 - s.timeLeft / (st.time * 60);
@@ -113,6 +114,16 @@ export function step(s, inp) {
 
 export const RUSH = [0.45, 0.65], RUSH_MUL = 1.5, VIP_P = 0.16, KID_P = 0.12, GROUP_P = 0.09, GROUP_BONUS = 30;
 let orderSeq = 0;
+export const BENTO_AT = 0.22, BENTO_N = 3, BENTO_BONUS = 0.8;
+function newBento(s) {
+  const pool = STAGES[s.stage].pool;
+  const ids = Object.keys(pool).filter(k => RECIPES[k].parts.length === 2);
+  const list = ids.length ? ids : Object.keys(pool);
+  const id = list[Math.floor(rnd(s) * list.length)];
+  const pat = Math.round(PATIENCE(RECIPES[id].parts.length) * 2.4);
+  s.orders.push({ id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: 'bento', need: BENTO_N, got: 0 });
+  snd(s, 'vip'); fx(s, 'bento', { name: RECIPES[id].name, n: BENTO_N });
+}
 function newOrder(s) {
   const pool = STAGES[s.stage].pool;
   const tot = Object.values(pool).reduce((a, b) => a + b, 0);
@@ -218,7 +229,9 @@ function serve(s, t) {
   const cand = s.orders.filter(o => RECIPES[o.id].parts.slice().sort().join('|') === key).sort((a, b) => a.left - b.left)[0];
   if (!cand) { fx(s, 'msg', { text: 'その料理の注文は入っていない' }); snd(s, 'no'); return; }
   const rc = RECIPES[cand.id];
-  const tip = Math.round(rc.value * (cand.kind === 'kid' ? 1.1 : 0.5) * (cand.left / cand.max));
+  const bento = cand.kind === 'bento'; if (bento) { cand.got++; cand.left = Math.min(cand.max, cand.left + Math.round(cand.max * 0.3)); }
+  const bentoDone = bento && cand.got >= cand.need, bentoPts = bentoDone ? Math.round(rc.value * cand.need * BENTO_BONUS) : 0;
+  const tip = bento && !bentoDone ? 0 : Math.round(rc.value * (cand.kind === 'kid' ? 1.1 : 0.5) * (cand.left / cand.max));
   s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
   const bonus = s.streak >= 2 ? 4 * Math.min(s.streak - 1, 5) : 0;
   const rushPts = s.rush ? Math.round(rc.value * (RUSH_MUL - 1)) : 0;
@@ -226,11 +239,12 @@ function serve(s, t) {
   const dmod = s.daily && s.daily.mod;
   const dayPts = dmod === 'hurry' ? Math.round(rc.value * 0.3) : dmod === 'pick' && s.daily.dish === cand.id ? rc.value : 0;
   const grpPts = cand.grp && !s.orders.some(o => o !== cand && o.grp === cand.grp) && !s.grpMissed?.[cand.grp] ? GROUP_BONUS : 0;
-  s.score += rc.value + tip + bonus + rushPts + vipPts + dayPts + grpPts; s.served++; if (cand.vip) s.vips = (s.vips || 0) + 1;
-  s.orders = s.orders.filter(o => o !== cand);
+  s.score += rc.value + tip + bonus + rushPts + vipPts + dayPts + grpPts + bentoPts; s.served++; if (cand.vip) s.vips = (s.vips || 0) + 1;
+  if (bentoDone) s.bentos = (s.bentos || 0) + 1;
+  if (!bento || bentoDone) s.orders = s.orders.filter(o => o !== cand);
   p.hold = null;
   snd(s, 'serve'); if (s.streak >= 2) snd(s, 'streak');
-  fx(s, 'served', { name: rc.name, pts: rc.value, tip, bonus, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid' });
+  fx(s, 'served', { name: rc.name, pts: rc.value, tip, bonus, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid', bento: bento ? `${cand.got}/${cand.need}` : '', bentoPts });
   if (!s.orders.length) s.nextOrder = Math.min(s.nextOrder, 60);
 }
 
