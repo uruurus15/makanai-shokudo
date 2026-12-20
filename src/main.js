@@ -165,12 +165,13 @@ function handleFx() {
   }
 }
 
+function topDish(s) { const e = Object.entries(s.dishCount || {}).sort((a, b) => b[1] - a[1])[0]; return e ? `<tr><th>よく出た料理</th><td>${RECIPES[e[0]].name}（${e[1]} 品）</td></tr>` : ""; }
 function finish() {
   if (s.daily) {
     const d = s.daily; const mine = save.daily && save.daily.key === d.key ? save.daily : { key: d.key, best: 0, tries: 0 };
     const rec = s.score > mine.best; mine.tries++; mine.best = Math.max(mine.best, s.score); save.daily = mine; writeSave();
     $('res-body').innerHTML = `<h2>今日のまかない</h2><div class="bigscore"><b id="res-score">0</b> 点</div>
-      <table class="keys"><tr><th>今日のいちばん</th><td>${mine.best} 点（${mine.tries} 回目）</td></tr><tr><th>出した料理</th><td>${s.served} 品</td></tr><tr><th>いちばん長い連続</th><td>${s.bestStreak} 品</td></tr><tr><th>帰ったお客さん</th><td>${s.missed} 人</td></tr></table>
+      <table class="keys"><tr><th>今日のいちばん</th><td>${mine.best} 点（${mine.tries} 回目）</td></tr><tr><th>出した料理</th><td>${s.served} 品</td></tr><tr><th>いちばん長い連続</th><td>${s.bestStreak} 品</td></tr><tr><th>帰ったお客さん</th><td>${s.missed} 人</td></tr>${topDish(s)}${s.bentoDone ? `<tr><th>お弁当の大口注文</th><td>${s.bentos ? "出しきった！" : "出しきれなかった"}</td></tr>` : ""}</table>
       ${rec && mine.tries > 1 ? '<p class="lead">今日の記録を更新！</p>' : ''}<p class="lead"><small>お題は日付が変わると入れかわります</small></p>`;
     $('b-res-next').disabled = true;
     setTimeout(() => { show('result'); countUp($('res-score'), s.score); }, 1200);
@@ -182,7 +183,7 @@ function finish() {
   save.best[st.id] = Math.max(save.best[st.id] || 0, s.score);
   writeSave();
   $('res-body').innerHTML = `<h2>${n ? 'おつかれさま！' : 'もう一度！'}</h2><div class="bigstars">${starStr(n)}</div><div class="bigscore"><b id="res-score">0</b> 点</div>
-    <table class="keys"><tr><th>点</th><td>${s.score}（★ ${st.stars.join(' / ')}）</td></tr><tr><th>出した料理</th><td>${s.served} 品</td></tr><tr><th>いちばん長い連続</th><td>${s.bestStreak} 品</td></tr><tr><th>帰ったお客さん</th><td>${s.missed} 人</td></tr></table>
+    <table class="keys"><tr><th>点</th><td>${s.score}（★ ${st.stars.join(' / ')}）</td></tr><tr><th>出した料理</th><td>${s.served} 品</td></tr><tr><th>いちばん長い連続</th><td>${s.bestStreak} 品</td></tr><tr><th>帰ったお客さん</th><td>${s.missed} 人</td></tr>${topDish(s)}${s.bentoDone ? `<tr><th>お弁当の大口注文</th><td>${s.bentos ? "出しきった！" : "出しきれなかった"}</td></tr>` : ""}</table>
     ${n && s.stage + 1 < STAGES.length && prevStars === 0 ? '<p class="lead">次の店が開いた！</p>' : ''}`;
   $('b-res-next').disabled = !(s.stage + 1 < STAGES.length && unlocked(s.stage + 1));
   setTimeout(() => { show('result'); countUp($('res-score'), s.score); }, 1200);

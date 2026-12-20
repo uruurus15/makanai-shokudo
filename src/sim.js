@@ -120,7 +120,7 @@ function newBento(s) {
   const ids = Object.keys(pool).filter(k => RECIPES[k].parts.length === 2);
   const list = ids.length ? ids : Object.keys(pool);
   const id = list[Math.floor(rnd(s) * list.length)];
-  const pat = Math.round(PATIENCE(RECIPES[id].parts.length) * 2.4);
+  const pat = Math.round(PATIENCE(RECIPES[id].parts.length) * 3);
   s.orders.push({ id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: 'bento', need: BENTO_N, got: 0 });
   snd(s, 'vip'); fx(s, 'bento', { name: RECIPES[id].name, n: BENTO_N });
 }
@@ -229,7 +229,7 @@ function serve(s, t) {
   const cand = s.orders.filter(o => RECIPES[o.id].parts.slice().sort().join('|') === key).sort((a, b) => a.left - b.left)[0];
   if (!cand) { fx(s, 'msg', { text: 'その料理の注文は入っていない' }); snd(s, 'no'); return; }
   const rc = RECIPES[cand.id];
-  const bento = cand.kind === 'bento'; if (bento) { cand.got++; cand.left = Math.min(cand.max, cand.left + Math.round(cand.max * 0.3)); }
+  const bento = cand.kind === 'bento'; if (bento) { cand.got++; cand.left = Math.min(cand.max, cand.left + Math.round(cand.max * 0.35)); }
   const bentoDone = bento && cand.got >= cand.need, bentoPts = bentoDone ? Math.round(rc.value * cand.need * BENTO_BONUS) : 0;
   const tip = bento && !bentoDone ? 0 : Math.round(rc.value * (cand.kind === 'kid' ? 1.1 : 0.5) * (cand.left / cand.max));
   s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
@@ -239,7 +239,7 @@ function serve(s, t) {
   const dmod = s.daily && s.daily.mod;
   const dayPts = dmod === 'hurry' ? Math.round(rc.value * 0.3) : dmod === 'pick' && s.daily.dish === cand.id ? rc.value : 0;
   const grpPts = cand.grp && !s.orders.some(o => o !== cand && o.grp === cand.grp) && !s.grpMissed?.[cand.grp] ? GROUP_BONUS : 0;
-  s.score += rc.value + tip + bonus + rushPts + vipPts + dayPts + grpPts + bentoPts; s.served++; if (cand.vip) s.vips = (s.vips || 0) + 1;
+  s.score += rc.value + tip + bonus + rushPts + vipPts + dayPts + grpPts + bentoPts; s.served++; (s.dishCount || (s.dishCount = {}))[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
   if (bentoDone) s.bentos = (s.bentos || 0) + 1;
   if (!bento || bentoDone) s.orders = s.orders.filter(o => o !== cand);
   p.hold = null;
