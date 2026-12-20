@@ -16,7 +16,7 @@ button { font: inherit; }
 .ticket .tparts { font-size: 0.72em; opacity: 0.75; white-space: nowrap; }
 .ticket i { position: absolute; left: 0; bottom: 0; height: 0.35em; background: #5ab048; }
 .ticket.hurry { background: #ffe4d8; } .ticket.hurry i { background: #e84a30; }
-#side { width: 9.5em; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 0.1em; text-shadow: 0 1px 0 #000; }
+#side { width: 12em; white-space: nowrap; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 0.1em; text-shadow: 0 1px 0 #000; }
 #stage-name { font-size: 0.9em; color: #ffe9b0; }
 .row2 { display: flex; gap: 0.8em; align-items: baseline; }
 #time { font-size: 1.6em; font-variant-numeric: tabular-nums; }
