@@ -107,12 +107,14 @@ export function step(s, inp) {
       if (it.burnT >= FIRE_AFTER) { t.fire = { hp: FIRE_HP, t: 0 }; s.fires = (s.fires || 0) + 1; snd(s, 'fire'); fx(s, 'fire', { c: t.c, r: t.r }); fx(s, 'shake', { n: 8 }); fx(s, 'msg', { text: '火が出た！ 手ぶらで何度か叩いて消そう' }); }
       continue;
     }
+    const t0 = t.t;
     t.t++;
+    if (t.high) { t.hacc = (t.hacc || 0) + HIGH_K - 1; while (t.hacc >= 1) { t.hacc -= 1; t.t++; } }
     const cooked = it.st === 'cook' || it.st === 'soup';
     if (!cooked && s.tools.pot && s.f % 7 === 0) t.t++;
     if (!cooked && t.t >= COOK[t.kind]) { it.st = it.k === 'tofu' ? 'soup' : 'cook'; t.t = 0; snd(s, 'done'); fx(s, 'pop', { c: t.c, r: t.r }); }
     else if (cooked && t.t >= BURN[t.kind]) { it.st = 'burn'; t.t = 0; snd(s, 'burn'); fx(s, 'smoke', { c: t.c, r: t.r }); fx(s, 'shake', { n: 6 }); fx(s, 'msg', { text: `${ING[it.k].name}が焦げた！ 捨て場へ` }); }
-    else if (cooked && t.t === BURN[t.kind] - 150) snd(s, 'warn');
+    else if (cooked && t0 < BURN[t.kind] - 150 && t.t >= BURN[t.kind] - 150) snd(s, 'warn');
     if (t.t % 40 === 0) snd(s, t.kind === 'pot' ? 'boil' : 'sizzle');
   }
   // 停電
@@ -258,7 +260,11 @@ function throwTarget(s) {
 }
 export function throwItem(s) {
   const p = s.p, h = p.hold;
-  if (!h) return;
+  if (!h) { // 手ぶら: 向いているこんろの火加減を切りかえる（強火は火の通りも焦げるのも HIGH_K 倍はやい）
+    const ft = facing(s);
+    if (ft && STOVE[ft.kind] && !ft.fire) { ft.high = !ft.high; s.highUsed = (s.highUsed || 0) + 1; snd(s, ft.high ? 'fireUp' : 'fireDown'); fx(s, 'heat', { c: ft.c, r: ft.r, high: ft.high }); fx(s, 'msg', { text: ft.high ? '強火！ 早く火が通るが、焦げるのも早い' : '火を弱めた' }); }
+    return;
+  }
   if (h.plate) { fx(s, 'msg', { text: 'お皿は投げられない' }); snd(s, 'no'); return; }
   const t = throwTarget(s);
   if (!catchOk(s, t, h)) { fx(s, 'msg', { text: 'そこには投げられない' }); snd(s, 'no'); return; }
@@ -283,6 +289,7 @@ function flyStep(s) {
   }
 }
 
+export const HIGH_K = 1.6;
 export function interact(s) {
   const p = s.p, t = facing(s);
   if (!t) return;

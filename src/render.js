@@ -186,7 +186,7 @@ export function createRenderer(canvas) {
       if (t.item) {
         if (t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry') {
           const it = t.item;
-          if (it.st !== 'burn') flames(cx, cy, f + t.c * 7);
+          if (it.st !== 'burn') { flames(cx, cy, f + t.c * 7); if (t.high) flames(cx, cy, f * 2 + t.c * 7 + 5, true); }
           if (t.kind === 'pot') { g.fillStyle = '#8a8a92'; g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill(); g.fillStyle = it.st === 'burn' ? '#3a2a20' : it.k === 'tofu' ? (it.st === 'soup' ? '#b07840' : '#c8a878') : it.k === 'daikon' ? (it.st === 'cook' ? '#c89a58' : '#d8c8a8') : '#e8e4d8'; g.beginPath(); g.arc(cx, cy, 4.5, 0, 7); g.fill(); if (it.k === 'tofu') { g.fillStyle = '#f8f4ea'; g.fillRect(cx - 2, cy - 1, 2, 2); g.fillRect(cx + 1, cy, 2, 2); } }
           else if (t.kind === 'fry') { g.fillStyle = it.st === 'burn' ? '#5a3a1a' : '#d8a030'; g.fillRect(x + 4, y + 4, T - 8, T - 12); for (let i = 0; i < 4; i++) { const ph = (f * 0.25 + i * 1.7 + t.c) % 6; g.fillStyle = 'rgba(255,240,180,0.85)'; g.fillRect(x + 6 + ((i * 5 + t.r * 3) % 12), y + 5 + Math.floor(ph), 1, 1); } drawItem(g, it, cx, cy, 0.9); }
           else { g.fillStyle = '#2a2a2e'; g.beginPath(); g.arc(cx, cy, 6.5, 0, 7); g.fill(); g.fillRect(cx + 5, cy - 1, 6, 2); drawItem(g, it, cx, cy, 0.85); }
@@ -203,6 +203,11 @@ export function createRenderer(canvas) {
         } else drawItem(g, t.item, cx, cy, 1);
         if (t.kind === 'board' && t.item.st === 'raw' && t.t > 0) bar(x + 3, y + 1, T - 6, t.t / CHOP_TIME, '#60b0ff');
       }
+    }
+    // 強火のこんろには小さな赤い札「強」
+    for (const t of s.tiles) if (t.high && !t.fire && (t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry')) {
+      const x = OX + t.c * T, y = OY + t.r * T;
+      g.fillStyle = '#c8301c'; g.fillRect(x + 1, y + T - 9, 9, 8); g.fillStyle = '#fff4e0'; g.font = 'bold 7px "BIZ UDPGothic", sans-serif'; g.textAlign = 'center'; g.fillText('強', x + 5.5, y + T - 2.5);
     }
     // 向いている台
     const ft = s.over ? null : facing(s);
@@ -288,11 +293,11 @@ export function createRenderer(canvas) {
     g.drawImage(vig, 0, 0);
   }
 
-  function flames(cx, cy, f) {
+  function flames(cx, cy, f, high = false) {
     for (let i = 0; i < 10; i++) {
-      const a = i / 10 * 6.283, fl = ((f * 3 + i * 37) % 11) / 11;
-      const r = 8 + fl * 1.5;
-      g.fillStyle = fl > 0.6 ? 'rgba(255,190,90,0.9)' : 'rgba(90,150,255,0.85)';
+      const a = i / 10 * 6.283 + (high ? 0.31 : 0), fl = ((f * 3 + i * 37) % 11) / 11;
+      const r = (high ? 10 : 8) + fl * (high ? 2.5 : 1.5);
+      g.fillStyle = high ? (fl > 0.5 ? 'rgba(255,230,120,0.95)' : 'rgba(255,120,40,0.9)') : fl > 0.6 ? 'rgba(255,190,90,0.9)' : 'rgba(90,150,255,0.85)';
       g.fillRect(Math.round(cx + Math.cos(a) * r) - 1, Math.round(cy + Math.sin(a) * r * 0.8) - 1, 2, 2);
     }
   }

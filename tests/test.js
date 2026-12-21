@@ -28,4 +28,5 @@ for (let si = 0; si < STAGES.length; si++) {
 }
 console.log(bad ? bad + ' NG' : 'all OK');
 await import('./throw.mjs'); // 投げる
+await import('./heat.mjs'); // 強火
 await import('./render-smoke.mjs'); // 描画が止まらないか（偽の canvas）
