@@ -51,6 +51,7 @@ export function step(s, inp) {
   const P = inp & ~s.prevIn; s.prevIn = inp;
   if (s.over) return;
   s.f++;
+  if (s.ikioi > 0) s.ikioi--;
   const p = s.p, st = STAGES[s.stage];
   // 動く
   let mx = ((inp & K.R) ? 1 : 0) - ((inp & K.L) ? 1 : 0), my = ((inp & K.D) ? 1 : 0) - ((inp & K.U) ? 1 : 0);
@@ -61,7 +62,7 @@ export function step(s, inp) {
   if (mx || my) {
     if (mx && my) { if (Math.abs(p.fx) > 0) { p.fx = 0; p.fy = my; } else { p.fx = mx; p.fy = 0; } } // 斜めは最後の向きと違う方を向く
     else { p.fx = mx; p.fy = my; }
-    const sp = (p.dash > 0 ? 4.6 : s.tools.zori ? 2.2 : 2.0) / (mx && my ? 1.41 : 1), R = 7;
+    const sp = (p.dash > 0 ? 4.6 : (s.tools.zori ? 2.2 : 2.0) * (s.ikioi > 0 ? IKIOI_SPD : 1)) / (mx && my ? 1.41 : 1), R = 7;
     if (mx) {
       const ex = p.x + mx * sp + mx * R;
       const b1 = solid(s, ex, p.y - R + 1), b2 = solid(s, ex, p.y + R - 1);
@@ -86,7 +87,7 @@ export function step(s, inp) {
   const ft = facing(s);
   p.chopping = false;
   if ((inp & K.B) && ft && ft.kind === 'board' && ft.item && !ft.item.plate && ING[ft.item.k].chop && ft.item.st === 'raw' && !(mx || my)) {
-    p.chopping = true; ft.t++; if (s.tools.knife && s.f % 4 === 0) ft.t++;
+    p.chopping = true; ft.t++; if (s.tools.knife && s.f % 4 === 0) ft.t++; if (s.ikioi > 0 && s.f % 3 === 0) ft.t++;
     if (ft.t % 18 === 1) { snd(s, 'chop'); fx(s, 'chip', { c: ft.c, r: ft.r, k: ft.item.k }); }
     if (ft.t >= CHOP_TIME) { ft.item.st = 'chop'; ft.t = 0; snd(s, 'done'); fx(s, 'pop', { c: ft.c, r: ft.r }); }
   } else if ((P & K.B) && ft && ft.kind === 'board' && !ft.item) fx(s, 'msg', { text: 'まな板に切る材料をのせよう' });
@@ -290,6 +291,8 @@ function flyStep(s) {
 }
 
 export const HIGH_K = 1.6;
+// 勢い: 5連続ごとに IKIOI_T フレーム、歩くのが IKIOI_SPD 倍・切るのが 1/3 速い
+export const IKIOI_T = 60 * 12, IKIOI_SPD = 1.2;
 export function interact(s) {
   const p = s.p, t = facing(s);
   if (!t) return;
@@ -384,7 +387,7 @@ function serve(s, t) {
     s.orders.push({ id: cand.id, left: pat, max: pat, n: ++orderSeq, vip: false, kind: 'okawari' });
     s.okawari = (s.okawari || 0) + 1; fx(s, 'okawari', { name: rc.name });
   }
-  snd(s, 'serve'); if (s.streak >= 2) snd(s, 'streak'); if (s.streak >= 5 && s.streak % 5 === 0) snd(s, 'hanjo');
+  snd(s, 'serve'); if (s.streak >= 2) snd(s, 'streak'); if (s.streak >= 5 && s.streak % 5 === 0) { snd(s, 'hanjo'); s.ikioi = IKIOI_T; s.ikiois = (s.ikiois || 0) + 1; }
   fx(s, 'served', { name: rc.name, pts: rc.value, tip, bonus, oka: okaPts, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid', bento: bento ? `${cand.got}/${cand.need}` : '', bentoPts });
   if (!s.orders.length) s.nextOrder = Math.min(s.nextOrder, 60);
 }

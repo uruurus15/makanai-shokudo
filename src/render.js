@@ -228,7 +228,14 @@ export function createRenderer(canvas) {
       if (k.mode === 'eye') { const a = Math.min(1, k.t / 75); g.fillStyle = '#fff'; g.fillRect(x - 9, y - 16, 18, 3); g.fillStyle = '#ff6040'; g.fillRect(x - 9, y - 16, Math.round(18 * a), 3); g.fillStyle = '#ffe040'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.fillText('!', x, y - 18); }
       g.restore();
     }
-    // 料理人
+    // 料理人（勢いのあいだは足もとに金の光と、走ると残る火の粉）
+    if (s.ikioi > 0) {
+      const px = OX + s.p.x, py = OY + s.p.y, k = Math.min(1, s.ikioi / 60);
+      g.save(); g.globalCompositeOperation = 'lighter';
+      const gr = g.createRadialGradient(px, py + 6, 1, px, py + 6, 16); gr.addColorStop(0, 'rgba(255,190,80,' + (0.35 * k).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,190,80,0)');
+      g.fillStyle = gr; g.beginPath(); g.ellipse(px, py + 6, 16, 8, 0, 0, 6.283); g.fill(); g.restore();
+      if (s.f % 3 === 0) steam.push({ x: px - 4 + Math.random() * 8, y: py + 6, vy: -0.5, life: 22, col: '255,200,90' });
+    }
     drawChef(s);
     // 投げた材料: 弧を描いて飛ぶ（影は床に）
     if (s.flying) for (const q of s.flying) {
@@ -285,6 +292,7 @@ export function createRenderer(canvas) {
           g.fillStyle = '#2a0a04'; g.fillText(h.text, VW / 2 + 1, y + 5);
           g.fillStyle = h.lv >= 2 ? '#ffe070' : '#fff4d8'; g.fillText(h.text, VW / 2, y + 4);
           g.font = 'bold 8px sans-serif'; g.fillStyle = '#ffd890'; g.fillText(h.n + ' 連続', VW / 2 + 70, y + 8);
+          g.font = 'bold 8px sans-serif'; g.fillStyle = '#fff4d8'; g.fillText('勢い！ 足と包丁が速くなる', VW / 2, y + 26);
         }
         g.globalAlpha = 1;
       }
