@@ -152,6 +152,7 @@ export function createRenderer(canvas) {
       if (e.t === 'splash') for (let i = 0; i < 10; i++) { const a = -Math.PI * (0.15 + 0.7 * Math.random()); chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 8, vx: Math.cos(a) * (0.8 + Math.random() * 1.4), vy: Math.sin(a) * (1 + Math.random() * 1.6), life: 18 + Math.random() * 8, col: i % 2 ? 'rgba(170,215,255,0.95)' : 'rgba(255,255,255,0.9)' }); }
       if (e.t === 'rinsed') floats.push({ x: OX + e.c * T + 12, y: OY + e.r * T - 2, text: '締まった', col: '#bfe4ff', life: 50, big: 0 });
       if (e.t === 'pop') pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 });
+      else if (e.t === 'tap') { for (let i = floats.length - 1; i >= 0; i--) if (floats[i].tap) floats.splice(i, 1); const x = Math.max(OX + 30, OX + e.c * T + 12), y = OY + e.r * T - 4; floats.push({ x, y, tap: true, text: e.n >= 5 ? `トントン ×${e.n}` : 'トン', col: e.n >= 5 ? '#ffe070' : '#ffffff', life: 22, big: e.n >= 5 ? 1 : 0 }); }
       else if (e.t === 'chip') { const col = CHIPCOL[e.k] || '#fff'; for (let i = 0; i < 4; i++) chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 9, vx: (Math.random() - 0.5) * 2.2, vy: -1 - Math.random() * 1.4, life: 22 + Math.random() * 10, col }); }
       else if (e.t === 'shake') shakeT = Math.max(shakeT, e.n);
       else if (e.t === 'dash') for (let i = 0; i < 6; i++) chips.push({ x: OX + s.p.x + (Math.random() - 0.5) * 8, y: OY + s.p.y + 6, vx: -s.p.fx * Math.random() * 1.2, vy: -Math.random() * 0.6, life: 16, col: 'rgba(240,230,210,0.8)' });

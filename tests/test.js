@@ -32,6 +32,7 @@ await import('./heat.mjs'); // 強火
 await import('./ikioi.mjs'); // 勢い
 await import('./zep.mjs'); // 絶品
 await import('./tsuu.mjs'); // 食通
+await import('./tap.mjs'); // トントン切り
 await import('./last.mjs'); // ラストオーダー
 await import('./soba.mjs'); // 秋のそば屋
 await import('./render-smoke.mjs'); // 描画が止まらないか（偽の canvas）

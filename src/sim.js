@@ -88,6 +88,12 @@ export function step(s, inp) {
   p.chopping = false;
   if ((inp & K.B) && ft && ft.kind === 'board' && ft.item && !ft.item.plate && ING[ft.item.k].chop && ft.item.st === 'raw' && !(mx || my)) {
     p.chopping = true; ft.t++; if (s.tools.knife && s.f % 4 === 0) ft.t++; if (s.ikioi > 0 && s.f % 3 === 0) ft.t++;
+    // トントン切り: 押しなおすたびに TAP_ADD 進む（TAP_GAP フレームより速い連打は数えない）。続けると「トントン拍子」で1打ごとに少しずつ増える
+    if ((P & K.B) && s.f - (p.tapF ?? -99) >= TAP_GAP) {
+      p.tapN = s.f - (p.tapF ?? -99) <= TAP_KEEP ? (p.tapN || 0) + 1 : 1; p.tapF = s.f; s.taps = (s.taps || 0) + 1;
+      const add = TAP_ADD + Math.min(TAP_MAXN, p.tapN - 1) * TAP_STEP; ft.t += add;
+      snd(s, 'chop'); fx(s, 'chip', { c: ft.c, r: ft.r, k: ft.item.k }); fx(s, 'tap', { c: ft.c, r: ft.r, n: p.tapN });
+    }
     if (ft.t % 18 === 1) { snd(s, 'chop'); fx(s, 'chip', { c: ft.c, r: ft.r, k: ft.item.k }); }
     if (ft.t >= CHOP_TIME) { ft.item.st = 'chop'; ft.t = 0; snd(s, 'done'); fx(s, 'pop', { c: ft.c, r: ft.r }); }
   } else if ((P & K.B) && ft && ft.kind === 'board' && !ft.item) fx(s, 'msg', { text: 'まな板に切る材料をのせよう' });
@@ -312,6 +318,7 @@ function flyStep(s) {
 }
 
 export const HIGH_K = 1.6;
+export const TAP_ADD = 9, TAP_GAP = 5, TAP_KEEP = 24, TAP_STEP = 1, TAP_MAXN = 4;
 // 勢い: 5連続ごとに IKIOI_T フレーム、歩くのが IKIOI_SPD 倍・切るのが 1/3 速い
 export const IKIOI_T = 60 * 12, IKIOI_SPD = 1.2;
 export function interact(s) {
