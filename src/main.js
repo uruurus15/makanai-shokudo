@@ -1,5 +1,5 @@
 // main.js — 画面・操作・ループ・保存
-import { VW, VH, K, RECIPES, STAGES, PART_NAME , DAILY_MODS, dailyFor, TOOLS, toolsFor } from './data.js';
+import { T, OX, OY, VW, VH, K, RECIPES, STAGES, PART_NAME , DAILY_MODS, dailyFor, TOOLS, toolsFor } from './data.js';
 import { ACH, checkAch } from './ach.js';
 import { newGame, step, stars, itemName } from './sim.js';
 import { createRenderer, drawItem } from './render.js';
@@ -183,6 +183,25 @@ function hud() {
   $('hold').textContent = s.p.hold ? '持っている: ' + itemName(s.p.hold) : '';
 }
 
+// 銭が飛ぶ: 料理を出すと、受け渡し口から上の点数へ小判が弧を描いて飛び、着くたびに点数が弾む。もらった点が多いほど枚数が多い
+let coinLive = 0;
+function flyCoins(e) {
+  const tot = (e.pts || 0) + (e.tip || 0) + (e.bonus || 0) + (e.rush || 0) + (e.vip || 0) + (e.grp || 0) + (e.bentoPts || 0) + (e.zep || 0) + (e.oka || 0) + (e.last || 0) + Math.max(0, e.tsuu || 0);
+  const n = Math.min(10, 3 + Math.floor(tot / 15)); if (coinLive > 30 || !canvas.animate) return;
+  const r = canvas.getBoundingClientRect(), k = r.width / VW, sc = $('score').getBoundingClientRect();
+  const x0 = r.left + (OX + e.c * T + 12) * k, y0 = r.top + (OY + e.r * T + 6) * k, x1 = sc.left + sc.width / 2, y1 = sc.top + sc.height / 2;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('i'); c.className = 'coin'; c.style.left = (x0 - 6) + 'px'; c.style.top = (y0 - 6) + 'px'; document.body.appendChild(c); coinLive++;
+    const sx = (Math.random() - 0.5) * 50, sy = -20 - Math.random() * 30, dx = x1 - x0, dy = y1 - y0;
+    const a = c.animate([
+      { transform: 'translate(0,0) scale(0.4)', opacity: 0 },
+      { transform: `translate(${sx}px,${sy}px) scale(1.15) rotateY(180deg)`, opacity: 1, offset: 0.28 },
+      { transform: `translate(${dx * 0.55 + sx * 0.5}px,${Math.min(sy, dy) - 30}px) scale(1) rotateY(360deg)`, offset: 0.62 },
+      { transform: `translate(${dx}px,${dy}px) scale(0.6) rotateY(540deg)`, opacity: 0.9 },
+    ], { duration: 620 + i * 25, delay: i * 45, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'backwards' });
+    a.onfinish = () => { c.remove(); coinLive--; const b = $('score'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); };
+  }
+}
 function handleFx() {
   for (const e of s.fx) {
     if (e.t === 'snd') audio.play(e.n);
@@ -199,7 +218,7 @@ function handleFx() {
     else if (e.t === 'outage') { if (e.on) banner('停電！', '手もとのちょうちんだけが頼り・お客さんも待ってくれる'); else toast('明かりがもどった', 1600); }
     else if (e.t === 'last') banner('ラストオーダー！', 'のこり20秒・出すたびに +8');
     else if (e.t === 'rush') { if (e.on) banner('混雑時間！', '注文が次々に来る・料理の点 1.5倍'); else toast('ひと息ついた。混雑がおさまった', 1800); }
-    else if (e.t === 'served') { toast(`${e.name}　+${e.pts}${e.tip ? `　心づけ +${e.tip}` : ''}${e.bonus ? `　${e.streak}連続 +${e.bonus}` : ''}${e.rush ? `　混雑 +${e.rush}` : ''}${e.grp ? `　団体さま +${e.grp}` : ''}${e.bento ? `　お弁当 ${e.bento}` : ''}${e.bentoPts ? `　大口のお礼 +${e.bentoPts}` : ''}${e.vip ? `　常連さん +${e.vip}` : ''}${e.tsuu > 0 ? `　食通をうならせた +${e.tsuu}` : e.tsuu < 0 ? '　食通「ふむ…」' : ''}`, 1600); const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('done'); setTimeout(() => el.remove(), 380); } }
+    else if (e.t === 'served') { flyCoins(e); toast(`${e.name}　+${e.pts}${e.tip ? `　心づけ +${e.tip}` : ''}${e.bonus ? `　${e.streak}連続 +${e.bonus}` : ''}${e.rush ? `　混雑 +${e.rush}` : ''}${e.grp ? `　団体さま +${e.grp}` : ''}${e.bento ? `　お弁当 ${e.bento}` : ''}${e.bentoPts ? `　大口のお礼 +${e.bentoPts}` : ''}${e.vip ? `　常連さん +${e.vip}` : ''}${e.tsuu > 0 ? `　食通をうならせた +${e.tsuu}` : e.tsuu < 0 ? '　食通「ふむ…」' : ''}`, 1600); const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('done'); setTimeout(() => el.remove(), 380); } }
     else if (e.t === 'miss') toast(`${e.name}のお客さんが帰ってしまった（-10）`, 2000);
     else if (e.t === 'leave') { const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('gone'); setTimeout(() => el.remove(), 380); } }
   }

@@ -127,3 +127,9 @@ h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; colo
 .hgrid { font-size: 1.02em; }
 #rush.last { background: #6a3aa8; animation: lastpulse 0.5s ease-in-out infinite alternate; }
 @keyframes lastpulse { from { background: #5a2a98; } to { background: #9a5ad8; } }
+
+/* 料理を出すと飛ぶ小判と、着いたときの点数の弾み */
+.coin { position: fixed; width: 12px; height: 12px; border-radius: 50%; pointer-events: none; z-index: 60; background: radial-gradient(circle at 35% 35%, #fff6c0 0 18%, #ffd040 30%, #c88a10 78%, #8a5a08 100%); box-shadow: 0 0 6px rgba(255,210,80,0.8); }
+.sc b.bump { animation: scbump 0.22s ease-out; }
+@keyframes scbump { 0% { transform: scale(1); } 40% { transform: scale(1.28); color: #fff4b0; text-shadow: 0 0 8px #ffd040; } 100% { transform: scale(1); } }
+.sc b { display: inline-block; }
