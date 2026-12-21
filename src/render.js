@@ -68,7 +68,7 @@ export function createRenderer(canvas) {
   const pops = [], steam = [], chips = [], floats = [], trail = [], drops = [];
   const confetti = []; let hanjo = null;
   const flyers = []; // 出した料理が受け渡し口からお客さんの手へ飛ぶ // 連続で出したときのお祝い（5・10・15…連続）
-  const guests = new Map(); let shakeT = 0, vig = null;
+  const guests = new Map(); let shakeT = 0, vig = null; const fw = []; // fw: 祭りの夜の花火
   let bg = null, bgStage = -1;
 
   function buildBg(s) {
@@ -409,6 +409,35 @@ export function createRenderer(canvas) {
   // 店ごとの空気（後ろ）
   function ambienceBack(s) {
     const f = s.f;
+    if (s.stage === 0) { // 朝の屋台: 左の外に朝焼けの空、店が進むほど昇る朝日、地面で跳ねるすずめ
+      const k = Math.min(1, f / (STAGES[0].time * 60));
+      const sky = g.createLinearGradient(0, 0, 0, VH * 0.75); sky.addColorStop(0, `rgb(${120 + k * 60},${150 + k * 50},${200 + k * 30})`); sky.addColorStop(1, `rgb(255,${190 + k * 40},${140 + k * 60})`);
+      g.fillStyle = sky; g.fillRect(0, 0, 46, VH * 0.75);
+      const sy = VH * (0.62 - 0.4 * k); const gl = g.createRadialGradient(23, sy, 3, 23, sy, 34); gl.addColorStop(0, 'rgba(255,240,190,0.9)'); gl.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = gl; g.fillRect(0, sy - 34, 46, 68);
+      g.fillStyle = '#fff2c8'; g.beginPath(); g.arc(23, sy, 7, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.75)'; for (let i = 0; i < 3; i++) { const cx = ((i * 37 + f * 0.05) % 70) - 12, cy = 20 + i * 26; g.fillRect(Math.round(cx), cy, 14, 2); g.fillRect(Math.round(cx) + 3, cy - 2, 7, 2); }
+      g.fillStyle = '#7a8a5a'; g.fillRect(0, VH * 0.75, 46, VH * 0.25); g.fillStyle = '#8a9a64'; for (let x = 0; x < 46; x += 5) g.fillRect(x, VH * 0.75 - 2 + (x % 3), 2, 3);
+      for (let i = 0; i < 2; i++) { // すずめ: ちょんちょん跳ねてはついばむ
+        const ph = (f + i * 97) % 180, hop = ph < 40 ? Math.abs(Math.sin(ph * 0.24)) * 4 : 0, x = 10 + i * 20 + (ph < 40 ? ph * 0.15 : 6) * (i ? -1 : 1), y = VH * 0.75 + 12 + i * 10 - hop, peck = ph > 60 && ph % 30 < 8;
+        g.fillStyle = '#8a5a34'; g.beginPath(); g.ellipse(x, y, 3.2, 2.4, 0, 0, 7); g.fill(); g.fillStyle = '#5a3a20'; g.beginPath(); g.arc(x + (i ? -2.6 : 2.6), y - 1.5 + (peck ? 1.5 : 0), 1.7, 0, 7); g.fill();
+        g.fillStyle = '#e8d8c0'; g.fillRect(x - 1, y, 2, 1); g.fillStyle = '#1a1008'; g.fillRect(x + (i ? -4 : 3.5), y - 1.2 + (peck ? 1.5 : 0), 1, 1);
+      }
+    }
+    if (s.stage === 4) { // 祭りの夜: 左の外の夜空に花火。打ち上げ→ひらく→しだれて消える
+      g.fillStyle = '#141830'; g.fillRect(0, 0, 46, VH); g.fillStyle = 'rgba(255,255,255,0.6)'; for (let i = 0; i < 8; i++) g.fillRect((i * 17) % 44, (i * 29) % 120, 1, 1);
+      if (f % 75 === 0 || f % 75 === 31) fw.push({ x: 8 + Math.random() * 30, y: VH, ty: 70 + Math.random() * 80, t: 0, col: ['#ff6a5a', '#ffd040', '#7ae8ff', '#c890ff', '#9aff8a'][Math.floor(Math.random() * 5)], parts: null });
+      g.save(); g.beginPath(); g.rect(0, 0, 46, VH); g.clip();
+      for (let i = fw.length - 1; i >= 0; i--) {
+        const w = fw[i]; w.t++;
+        if (!w.parts) { w.y -= 3.2; g.fillStyle = '#ffe8b0'; g.fillRect(Math.round(w.x), Math.round(w.y), 1, 3); if (w.y <= w.ty) { w.parts = []; const n = 26; for (let j = 0; j < n; j++) { const a = j / n * 6.28; w.parts.push({ x: w.x, y: w.y, vx: Math.cos(a) * 1.5, vy: Math.sin(a) * 1.5 }); } w.t = 0; } continue; }
+        if (w.t < 6) { const gl = g.createRadialGradient(w.x, w.y, 1, w.x, w.y, 26); gl.addColorStop(0, 'rgba(255,240,200,0.35)'); gl.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gl; g.fillRect(w.x - 26, w.y - 26, 52, 52); }
+        const a = Math.max(0, 1 - w.t / 60); if (a <= 0) { fw.splice(i, 1); continue; }
+        g.globalAlpha = a; g.fillStyle = w.col;
+        for (const q of w.parts) { q.x += q.vx; q.y += q.vy; q.vx *= 0.95; q.vy = q.vy * 0.95 + 0.04; const z = w.t < 24 ? 2 : 1; g.fillRect(Math.round(q.x), Math.round(q.y), z, z); if (w.t > 8) g.fillRect(Math.round(q.x - q.vx * 2), Math.round(q.y - q.vy * 2), 1, 1); }
+        g.globalAlpha = 1;
+      }
+      g.restore();
+    }
     if (s.stage === 2) { // 雨: 左の外に雨
       for (let i = 0; i < 2; i++) drops.push({ x: Math.random() * 44, y: -4, v: 4 + Math.random() * 2 });
       g.fillStyle = 'rgba(170,200,230,0.55)';
