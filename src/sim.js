@@ -79,6 +79,9 @@ export function step(s, inp) {
   }
   // 持つ・置く
   if (P & K.A) interact(s);
+  // 投げる
+  if (P & K.C) throwItem(s);
+  flyStep(s);
   // 切る（押している間）
   const ft = facing(s);
   p.chopping = false;
@@ -239,6 +242,47 @@ function canAddToPlate(plate, it) {
 function addToPlate(s, plate, it) { plate.parts.push(partId(it)); plate.parts.sort(); snd(s, 'plate'); }
 
 const FIRE_AFTER = 300, FIRE_HP = 4, FIRE_SPREAD = 600;
+// 投げる: 材料（お皿は不可）を向いている先へ。まっすぐ飛んで、最初に当たった台が受けられれば乗る
+function catchOk(s, t, it) {
+  if (!t || t.fire) return false;
+  if (t.kind === 'trash') return true;
+  if (t.kind === 'counter') return !t.item || (t.item.plate && canAddToPlate(t.item, it));
+  if (t.kind === 'board') return !t.item;
+  if (STOVE[t.kind]) return !t.item && ((ING[it.k].cook === t.kind && it.st === 'raw') || (t.kind === 'pot' && it.k === 'tofu' && it.st === 'chop'));
+  return false;
+}
+function throwTarget(s) {
+  const p = s.p; let c = Math.floor(p.x / T), r = Math.floor(p.y / T);
+  for (let i = 0; i < COLS; i++) { c += p.fx; r += p.fy; const t = tile(s, c, r); if (!t) return null; if (t.kind !== 'floor') return t; }
+  return null;
+}
+export function throwItem(s) {
+  const p = s.p, h = p.hold;
+  if (!h) return;
+  if (h.plate) { fx(s, 'msg', { text: 'お皿は投げられない' }); snd(s, 'no'); return; }
+  const t = throwTarget(s);
+  if (!catchOk(s, t, h)) { fx(s, 'msg', { text: 'そこには投げられない' }); snd(s, 'no'); return; }
+  const tx = (t.c + 0.5) * T, ty = (t.r + 0.5) * T, d = Math.hypot(tx - p.x, ty - p.y);
+  (s.flying || (s.flying = [])).push({ it: h, x0: p.x, y0: p.y, c: t.c, r: t.r, t: 0, n: Math.max(6, Math.min(24, Math.round(d / 8))) });
+  p.hold = null; s.thrown = (s.thrown || 0) + 1;
+  snd(s, 'toss'); fx(s, 'toss', { x: p.x, y: p.y });
+}
+function flyStep(s) {
+  if (!s.flying || !s.flying.length) return;
+  for (let i = s.flying.length - 1; i >= 0; i--) {
+    const q = s.flying[i]; if (++q.t < q.n) continue;
+    s.flying.splice(i, 1);
+    const t = tile(s, q.c, q.r), it = q.it;
+    if (catchOk(s, t, it)) {
+      if (t.kind === 'trash') snd(s, 'trash');
+      else if (t.kind === 'counter' && t.item) { addToPlate(s, t.item, it); }
+      else { t.item = it; t.t = 0; snd(s, STOVE[t.kind] ? (t.kind === 'pot' ? 'potin' : t.kind === 'fry' ? 'fryin' : 'panin') : 'put'); }
+      fx(s, 'catch', { c: q.c, r: q.r });
+    } else if (!s.p.hold) { s.p.hold = it; fx(s, 'msg', { text: '先がふさがって、手もとに戻ってきた' }); snd(s, 'pick'); }
+    else { fx(s, 'msg', { text: ING[it.k].name + "を落としてしまった" }); snd(s, 'trash'); }
+  }
+}
+
 export function interact(s) {
   const p = s.p, t = facing(s);
   if (!t) return;
@@ -252,7 +296,7 @@ export function interact(s) {
   }
   switch (t.kind) {
     case 'crate':
-      if (!h) { p.hold = { k: t.ing, st: 'raw' }; snd(s, 'pick'); }
+      if (!h) { p.hold = { k: t.ing, st: 'raw' }; snd(s, 'pick'); if (!s.tossHint && !s.thrown && s.served >= 2 && s.f < 60 * 120) { s.tossHint = 1; say('材料は L（C・Q）で、向いている先の台や鍋へ投げられる'); } }
       else if (h.plate && t.ing === 'nori' && canAddToPlate(h, { k: 'nori', st: 'raw' })) addToPlate(s, h, { k: 'nori', st: 'raw' });
       else say('手がふさがっている');
       return;

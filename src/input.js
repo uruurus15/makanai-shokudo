@@ -6,6 +6,7 @@ const KEYMAP = {
   KeyA: K.L, KeyD: K.R, KeyW: K.U, KeyS: K.D,
   Space: K.A, KeyJ: K.A, KeyZ: K.A, KeyE: K.A,
   KeyK: K.B, KeyX: K.B, ShiftLeft: K.B, ShiftRight: K.B,
+  KeyL: K.C, KeyC: K.C, KeyQ: K.C,
 };
 const held = new Set(), tapped = new Set();
 const listeners = [];
@@ -23,7 +24,7 @@ window.addEventListener('keyup', e => { held.delete(e.code); });
 window.addEventListener('blur', () => { held.clear(); });
 
 // 標準配置のゲームパッドだけ（USB スピーカーなどの偽パッドを無視）
-const PAD = [[14, K.L], [15, K.R], [12, K.U], [13, K.D], [0, K.A], [2, K.B], [1, K.B]];
+const PAD = [[14, K.L], [15, K.R], [12, K.U], [13, K.D], [0, K.A], [2, K.B], [1, K.B], [3, K.C]];
 function pollPad() {
   let b = 0;
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];

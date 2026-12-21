@@ -135,6 +135,8 @@ export function createRenderer(canvas) {
 
   function events(s) {
     for (const e of s.fx) {
+      if (e.t === 'catch') { pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 10, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4 - 1, life: 16, col: i % 2 ? '#fff4c0' : '#ffffff' }); } }
+      if (e.t === 'toss') for (let i = 0; i < 4; i++) chips.push({ x: OX + e.x + (Math.random() - 0.5) * 6, y: OY + e.y + 6, vx: -s.p.fx * (0.6 + Math.random()), vy: -s.p.fy * (0.6 + Math.random()) - 0.3, life: 14, col: 'rgba(255,255,255,0.8)' });
       if (e.t === 'pop') pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 });
       else if (e.t === 'chip') { const col = CHIPCOL[e.k] || '#fff'; for (let i = 0; i < 4; i++) chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 9, vx: (Math.random() - 0.5) * 2.2, vy: -1 - Math.random() * 1.4, life: 22 + Math.random() * 10, col }); }
       else if (e.t === 'shake') shakeT = Math.max(shakeT, e.n);
@@ -223,6 +225,13 @@ export function createRenderer(canvas) {
     }
     // 料理人
     drawChef(s);
+    // 投げた材料: 弧を描いて飛ぶ（影は床に）
+    if (s.flying) for (const q of s.flying) {
+      const k = q.t / q.n, tx = (q.c + 0.5) * T, ty = (q.r + 0.5) * T;
+      const x = OX + q.x0 + (tx - q.x0) * k, y = OY + q.y0 + (ty - q.y0) * k, hgt = Math.sin(k * Math.PI) * (10 + q.n * 0.8);
+      g.fillStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.ellipse(x, y + 6, 5 * (1 - k * 0.3), 2, 0, 0, 6.28); g.fill();
+      g.save(); g.translate(x, y - hgt - 4); g.rotate(q.t * 0.35 * (s.p.fx || 1)); drawItem(g, q.it, 0, 0, 1); g.restore();
+    }
     // 湯気
     for (let i = steam.length - 1; i >= 0; i--) {
       const p = steam[i]; p.y += p.vy; p.x += Math.sin((p.life + i) * 0.2) * 0.2; p.life--;

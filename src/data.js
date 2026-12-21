@@ -1,6 +1,6 @@
 // data.js — 厨房・材料・料理・ステージの定数
 export const T = 24, COLS = 16, ROWS = 9, OX = 48, OY = 42, VW = 480, VH = 270;
-export const K = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32 }; // A=持つ・置く  B=切る
+export const K = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32, C: 64 }; // A=持つ・置く  B=切る  C=投げる
 
 // 地図の文字
 export const CRATES = { R: 'rice', N: 'nori', C: 'cucumber', F: 'fish', E: 'egg', T: 'tofu', G: 'onion', H: 'shrimp', M: 'tori', K: 'daikon', I: 'ika' };
