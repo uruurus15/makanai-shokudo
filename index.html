@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>まかない食堂</title>
 <meta name="description" content="注文に合わせて切って、煮て、焼いて、盛り付けて出す。ひとりで厨房を回す料理アクション。ブラウザで遊べます。">
-<link rel="stylesheet" href="style.css?v=2026.12.21v">
-<script type="importmap">{"imports":{"./src/ach.js":"./src/ach.js?v=2026.12.21v","./src/audio.js":"./src/audio.js?v=2026.12.21v","./src/data.js":"./src/data.js?v=2026.12.21v","./src/input.js":"./src/input.js?v=2026.12.21v","./src/main.js":"./src/main.js?v=2026.12.21v","./src/render.js":"./src/render.js?v=2026.12.21v","./src/sim.js":"./src/sim.js?v=2026.12.21v","./src/version.js":"./src/version.js?v=2026.12.21v"}}</script>
+<link rel="stylesheet" href="style.css?v=2026.12.21w">
+<script type="importmap">{"imports":{"./src/ach.js":"./src/ach.js?v=2026.12.21w","./src/audio.js":"./src/audio.js?v=2026.12.21w","./src/data.js":"./src/data.js?v=2026.12.21w","./src/input.js":"./src/input.js?v=2026.12.21w","./src/main.js":"./src/main.js?v=2026.12.21w","./src/render.js":"./src/render.js?v=2026.12.21w","./src/sim.js":"./src/sim.js?v=2026.12.21w","./src/version.js":"./src/version.js?v=2026.12.21w"}}</script>
 </head>
 <body>
 <div id="wrap">
@@ -57,7 +57,7 @@
     </table>
     <div class="hgrid">
       <section><h4>基本</h4><ul><li>上の札が注文。材料の箱から取り、まな板で切る・鍋で煮る（米・切った豆腐）・フライパンで焼く（魚・卵）・揚げ鍋で揚げる（エビ）</li><li>10軒目「秋のそば屋」: ゆでたそばはそのまま温かいそばに。水場に置くと締まって冷たいそば（ざる・天ざる）になります</li><li>お皿にのせて受け渡し口へ。お皿を持ったまま鍋に向かうと、じかにのせられます</li><li>早く出すほど心づけ。続けて出すと「連続」のおまけ。待たせすぎるとお客さんは帰ってしまいます</li><li>5連続ごとに「勢い」: 12秒のあいだ、歩くのと包丁が速くなります</li><li>ゲームパッドは A で持つ、X・B で切る</li></ul></section>
-      <section><h4>火の番</h4><ul><li>鍋・フライパン・揚げ鍋は置いておけば火が通りますが、放っておくと焦げます（赤く点滅したら急いで）</li><li>火が通った直後（金の輪がまたたくあいだ）に下ろすと「絶品」。出すとひと品ごとに +10</li><li>のこり20秒は「ラストオーダー」。出すたびに +8。最後の10秒は時計が鳴ります</li><li>焦げたままだと火が出ます。手ぶらで何度か叩けば消せますが、放っておくと隣のこんろへ移ります</li></ul></section>
+      <section><h4>火の番</h4><ul><li>鍋・フライパン・揚げ鍋は置いておけば火が通りますが、放っておくと焦げます（赤く点滅したら急いで）</li><li>火が通った直後（金の輪がまたたくあいだ）に下ろすと「絶品」。出すとひと品ごとに +10</li><li>4店目から来る「食通」（紫の札）は、絶品の品を入れて出すと料理の点が2倍。ふつうに出すと心づけなし</li><li>のこり20秒は「ラストオーダー」。出すたびに +8。最後の10秒は時計が鳴ります</li><li>焦げたままだと火が出ます。手ぶらで何度か叩けば消せますが、放っておくと隣のこんろへ移ります</li></ul></section>
       <section><h4>お客さん</h4><ul><li>品の少ない料理を早く出すと「おかわり」（待てる時間は短いけれど点が1.5倍）</li><li>金の札の「常連さん」: 待てる時間が短いかわりに点が2倍（逃すと -20）</li><li>2店目から: 心づけの多い「子ども」と、同じ料理を2つ頼む「団体さま」（両方出すとお礼 +30）</li><li>3店目から一日に一度、緑の札の「お弁当の大口注文」: 同じ料理を3つ。全部出すと大きなお礼</li></ul></section>
       <section><h4>できごとと道具</h4><ul><li>「混雑時間」は注文が次々に来て、料理の点が1.5倍</li><li>「のら猫」は台やまな板の料理をねらいます。目が光ったら近づいて追い払おう（+5）</li><li>3店目から「停電」も。ちょうちんと火のまわりしか見えませんが、お客さんも待ってくれます</li><li>集めた星で「厨房の道具」が開きます（★4 包丁・★9 鍋・★14 草履・★19 のれん）。ふつうの店でずっと効きます</li></ul></section>
     </div>
@@ -83,6 +83,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="src/main.js?v=2026.12.21v"></script>
+<script type="module" src="src/main.js?v=2026.12.21w"></script>
 </body>
 </html>

@@ -205,6 +205,9 @@ function updateCat(s, st) {
 export const LAST_T = 60 * 20, LAST_PTS = 8;
 export const RUSH = [0.45, 0.65], RUSH_MUL = 1.5, VIP_P = 0.16, KID_P = 0.12, GROUP_P = 0.09, GROUP_BONUS = 30;
 let orderSeq = 0;
+// 食通: 4店目から、火を使う料理のふつうの注文のうち TSUU_P が食通（くじは使わず注文の番号のハッシュで決める）。絶品の品を入れて出すと料理の点がもう1回ぶん、絶品でないと心づけなし
+export const TSUU_P = 0.18, TSUU_STAGE = 3;
+export const tsuuOk = id => RECIPES[id].parts.some(p => p.endsWith(':cook') || p.endsWith(':soup'));
 export const BENTO_AT = 0.22, BENTO_N = 3, BENTO_BONUS = 0.8;
 function newBento(s) {
   const pool = STAGES[s.stage].pool;
@@ -237,7 +240,9 @@ function newOrder(s) {
     snd(s, 'order'); fx(s, 'group', { name: RECIPES[id].name });
     return;
   }
+  if (!vip && kind === '' && s.stage >= TSUU_STAGE && el > 0.1 && tsuuOk(id) && (Math.imul(orderSeq + 1 + s.seedTag, 2654435761) >>> 0) % 1000 < TSUU_P * 1000) kind = 'tsuu';
   s.orders.push({ id, left: pat, max: pat, n: ++orderSeq, vip, kind });
+  if (kind === 'tsuu') fx(s, 'tsuu', { name: RECIPES[id].name });
   if (kind === 'kid') fx(s, 'kid', { name: RECIPES[id].name });
   snd(s, vip ? 'vip' : 'order');
   if (vip) fx(s, 'vip', { name: RECIPES[id].name });
@@ -391,7 +396,9 @@ function serve(s, t) {
   const rc = RECIPES[cand.id];
   const bento = cand.kind === 'bento'; if (bento) { cand.got++; cand.left = Math.min(cand.max, cand.left + Math.round(cand.max * 0.35)); }
   const bentoDone = bento && cand.got >= cand.need, bentoPts = bentoDone ? Math.round(rc.value * cand.need * BENTO_BONUS) : 0;
-  const tip = bento && !bentoDone ? 0 : Math.round(rc.value * (cand.kind === 'kid' ? 1.1 : 0.5) * (cand.left / cand.max));
+  const tsuu = cand.kind === 'tsuu', tsuuHit = tsuu && (h.zep || 0) > 0, tsuuPts = tsuuHit ? rc.value : 0;
+  if (tsuu) { if (tsuuHit) s.tsuuOk = (s.tsuuOk || 0) + 1; else s.tsuuNg = (s.tsuuNg || 0) + 1; }
+  const tip = (bento && !bentoDone) || (tsuu && !tsuuHit) ? 0 : Math.round(rc.value * (cand.kind === 'kid' ? 1.1 : 0.5) * (cand.left / cand.max));
   s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
   const bonus = s.streak >= 2 ? 4 * Math.min(s.streak - 1, 5) : 0;
   const rushPts = s.rush ? Math.round(rc.value * (RUSH_MUL - 1)) : 0;
@@ -402,7 +409,7 @@ function serve(s, t) {
   const grpPts = cand.grp && !s.orders.some(o => o !== cand && o.grp === cand.grp) && !s.grpMissed?.[cand.grp] ? GROUP_BONUS : 0;
   const zepPts = (h.zep || 0) * ZEP_PTS, lastPts = s.last ? LAST_PTS : 0;
   if (lastPts) s.lastServed = (s.lastServed || 0) + 1;
-  s.score += rc.value + tip + bonus + rushPts + vipPts + dayPts + grpPts + bentoPts + okaPts + zepPts + lastPts; s.served++; (s.dishCount || (s.dishCount = {}))[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
+  s.score += rc.value + tip + bonus + rushPts + vipPts + dayPts + grpPts + bentoPts + okaPts + zepPts + lastPts + tsuuPts; s.served++; (s.dishCount || (s.dishCount = {}))[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
   if (bentoDone) s.bentos = (s.bentos || 0) + 1;
   if (!bento || bentoDone) s.orders = s.orders.filter(o => o !== cand);
   p.hold = null;
@@ -413,7 +420,7 @@ function serve(s, t) {
     s.okawari = (s.okawari || 0) + 1; fx(s, 'okawari', { name: rc.name });
   }
   snd(s, 'serve'); if (s.streak >= 2) snd(s, 'streak'); if (s.streak >= 5 && s.streak % 5 === 0) { snd(s, 'hanjo'); s.ikioi = IKIOI_T; s.ikiois = (s.ikiois || 0) + 1; }
-  fx(s, 'served', { name: rc.name, pts: rc.value, tip, bonus, oka: okaPts, zep: zepPts, last: lastPts, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid', bento: bento ? `${cand.got}/${cand.need}` : '', bentoPts });
+  fx(s, 'served', { name: rc.name, pts: rc.value, tip, tsuu: tsuu ? (tsuuHit ? tsuuPts : -1) : 0, bonus, oka: okaPts, zep: zepPts, last: lastPts, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid', bento: bento ? `${cand.got}/${cand.need}` : '', bentoPts });
   if (!s.orders.length) s.nextOrder = Math.min(s.nextOrder, 60);
 }
 

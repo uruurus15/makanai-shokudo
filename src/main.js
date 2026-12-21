@@ -169,7 +169,7 @@ function hud() {
       const cv = document.createElement('canvas'); cv.width = 16 * rc.parts.length + 4; cv.height = 16;
       const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
       rc.parts.forEach((p, i) => { const [k, st] = p.split(':'); drawItem(g, { k, st }, 10 + i * 16, 8, 1); });
-      el.innerHTML = `<span class="tn">${o.vip ? '<b class="vtag">常連</b>' : o.kind === 'kid' ? '<b class="vtag kid">子ども</b>' : o.kind === 'group' ? '<b class="vtag grp">団体</b>' : o.kind === 'okawari' ? '<b class="vtag oka">おかわり</b>' : o.kind === 'bento' ? '<b class="vtag bento">弁当</b>' : ''}${rc.name}${o.kind === 'bento' ? ' <b class="bcount"></b>' : ''}</span>`;
+      el.innerHTML = `<span class="tn">${o.vip ? '<b class="vtag">常連</b>' : o.kind === 'kid' ? '<b class="vtag kid">子ども</b>' : o.kind === 'group' ? '<b class="vtag grp">団体</b>' : o.kind === 'okawari' ? '<b class="vtag oka">おかわり</b>' : o.kind === 'bento' ? '<b class="vtag bento">弁当</b>' : o.kind === 'tsuu' ? '<b class="vtag tsuu">食通</b>' : ''}${rc.name}${o.kind === 'bento' ? ' <b class="bcount"></b>' : ''}</span>`;
       el.appendChild(cv);
       const pt = document.createElement('div'); pt.className = 'tparts'; pt.textContent = rc.parts.map(p => PART_NAME[p]).join('＋'); el.appendChild(pt);
       const bar = document.createElement('i'); el.appendChild(bar);
@@ -188,6 +188,7 @@ function handleFx() {
     if (e.t === 'snd') audio.play(e.n);
     else if (e.t === 'msg') toast(e.text);
     else if (e.t === 'okawari') toast(`「おかわり！」もう一皿「${e.name}」。急げば点が1.5倍`, 1800);
+    else if (e.t === 'tsuu') toast(`食通が来た！「${e.name}」。絶品の品を入れて出すと点が2倍（ふつうだと心づけなし）`, 2400);
     else if (e.t === 'kid') toast(`子どもが来た！「${e.name}」。待てないけど、早いと心づけがたっぷり`, 2000);
     else if (e.t === 'bento') toast(`お弁当の大口注文！「${e.name}」を${e.n}つ。待ってもらえるのは長め、全部出すと大きなお礼`, 2600);
     else if (e.t === 'catIn') toast('のら猫が入ってきた！ 台の上の料理をねらっている。近づいて追い払おう', 2200);
@@ -198,7 +199,7 @@ function handleFx() {
     else if (e.t === 'outage') { if (e.on) banner('停電！', '手もとのちょうちんだけが頼り・お客さんも待ってくれる'); else toast('明かりがもどった', 1600); }
     else if (e.t === 'last') banner('ラストオーダー！', 'のこり20秒・出すたびに +8');
     else if (e.t === 'rush') { if (e.on) banner('混雑時間！', '注文が次々に来る・料理の点 1.5倍'); else toast('ひと息ついた。混雑がおさまった', 1800); }
-    else if (e.t === 'served') { toast(`${e.name}　+${e.pts}${e.tip ? `　心づけ +${e.tip}` : ''}${e.bonus ? `　${e.streak}連続 +${e.bonus}` : ''}${e.rush ? `　混雑 +${e.rush}` : ''}${e.grp ? `　団体さま +${e.grp}` : ''}${e.bento ? `　お弁当 ${e.bento}` : ''}${e.bentoPts ? `　大口のお礼 +${e.bentoPts}` : ''}${e.vip ? `　常連さん +${e.vip}` : ''}`, 1600); const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('done'); setTimeout(() => el.remove(), 380); } }
+    else if (e.t === 'served') { toast(`${e.name}　+${e.pts}${e.tip ? `　心づけ +${e.tip}` : ''}${e.bonus ? `　${e.streak}連続 +${e.bonus}` : ''}${e.rush ? `　混雑 +${e.rush}` : ''}${e.grp ? `　団体さま +${e.grp}` : ''}${e.bento ? `　お弁当 ${e.bento}` : ''}${e.bentoPts ? `　大口のお礼 +${e.bentoPts}` : ''}${e.vip ? `　常連さん +${e.vip}` : ''}${e.tsuu > 0 ? `　食通をうならせた +${e.tsuu}` : e.tsuu < 0 ? '　食通「ふむ…」' : ''}`, 1600); const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('done'); setTimeout(() => el.remove(), 380); } }
     else if (e.t === 'miss') toast(`${e.name}のお客さんが帰ってしまった（-10）`, 2000);
     else if (e.t === 'leave') { const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('gone'); setTimeout(() => el.remove(), 380); } }
   }

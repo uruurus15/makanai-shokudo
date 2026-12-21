@@ -157,9 +157,11 @@ export function createRenderer(canvas) {
       else if (e.t === 'dash') for (let i = 0; i < 6; i++) chips.push({ x: OX + s.p.x + (Math.random() - 0.5) * 8, y: OY + s.p.y + 6, vx: -s.p.fx * Math.random() * 1.2, vy: -Math.random() * 0.6, life: 16, col: 'rgba(240,230,210,0.8)' });
       else if (e.t === 'served') {
         const x = OX + e.c * T + 12, y = OY + e.r * T + 6;
-        floats.push({ x, y, text: '+' + (e.pts + e.tip + e.bonus + (e.oka || 0) + (e.zep || 0) + (e.last || 0)), col: '#ffe070', life: 70, big: 1 });
+        floats.push({ x, y, text: '+' + (e.pts + e.tip + e.bonus + (e.oka || 0) + (e.zep || 0) + (e.last || 0) + Math.max(0, e.tsuu || 0)), col: '#ffe070', life: 70, big: 1 });
         if (e.streak >= 2) floats.push({ x, y: y + 12, text: e.streak + '連続', col: '#ff9a5a', life: 70, big: 0 });
         if (e.zep) floats.push({ x, y: y + 24, text: '絶品 +' + e.zep, col: '#fff0a0', life: 70, big: 0 });
+        if (e.tsuu > 0) { floats.push({ x, y: y - 14, text: 'うむ、見事！', col: '#e8d0ff', life: 90, big: 1 }); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; chips.push({ x, y, vx: Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4 - 0.5, life: 40, col: i % 2 ? '#c8a8ff' : '#fff0a0' }); } }
+        else if (e.tsuu < 0) floats.push({ x, y: y - 14, text: 'ふむ…', col: '#b8b0c8', life: 70, big: 0 });
         for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2; chips.push({ x, y: y + 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 30 + Math.random() * 20, col: ['#ffe070', '#ff8a5a', '#8ad0ff', '#a8e870'][i % 4] }); }
         const gst = guests.get(e.n); if (gst) { gst.state = 'happy'; gst.t = 0; if (RECIPES[e.id]) flyers.push({ gst, item: { plate: true, parts: [...RECIPES[e.id].parts].sort() }, x0: x, y0: y + 4, t: 0 }); }
         if (e.streak >= 5 && e.streak % 5 === 0) {
@@ -377,10 +379,10 @@ export function createRenderer(canvas) {
     const mood = gst.state === 'happy' ? 2 : gst.state === 'angry' ? 0 : gst.o.left / gst.o.max > 0.5 ? 2 : gst.o.left / gst.o.max > 0.25 ? 1 : 0;
     g.globalAlpha = gst.state === 'wait' ? 1 : Math.max(0, 1 - gst.t / 60);
     g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x, y + 9, 6, 2.5, 0, 0, 7); g.fill();
-    const vip = gst.o && gst.o.vip, kid = gst.o && gst.o.kind === 'kid', grp = gst.o && gst.o.kind === 'group';
+    const vip = gst.o && gst.o.vip, kid = gst.o && gst.o.kind === 'kid', grp = gst.o && gst.o.kind === 'group', tsuu = gst.o && gst.o.kind === 'tsuu';
     if (kid) { g.save(); g.translate(x, y + 9); g.scale(0.75, 0.75); g.translate(-x, -(y + 9)); }
     if (vip && gst.state === 'wait') { const k = 0.25 + 0.15 * Math.sin(f * 0.15); g.fillStyle = `rgba(255,210,80,${k})`; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); }
-    g.fillStyle = vip ? '#d8a030' : kid ? '#e8c040' : grp ? '#3a5a8a' : CLOTH[h % CLOTH.length]; g.fillRect(x - 5, y - 1 + bob, 10, 10);
+    g.fillStyle = vip ? '#d8a030' : kid ? '#e8c040' : grp ? '#3a5a8a' : tsuu ? '#3a2e4a' : CLOTH[h % CLOTH.length]; g.fillRect(x - 5, y - 1 + bob, 10, 10);
     if (grp) { g.fillStyle = '#e8e8f0'; g.fillRect(x - 1, y - 1 + bob, 2, 6); }
     if (vip) { g.fillStyle = '#8a2a2a'; g.fillRect(x - 5, y + 3 + bob, 10, 2); }
     if (gst.o && gst.o.kind === 'okawari' && gst.state === 'wait') { g.fillStyle = '#fff'; g.fillRect(x - 15, y - 22 + bob, 30, 10); g.fillRect(x - 2, y - 12 + bob, 3, 2); g.fillStyle = '#c8483a'; g.font = 'bold 7px sans-serif'; g.textAlign = 'center'; g.fillText('おかわり', x, y - 14 + bob); }
@@ -388,6 +390,8 @@ export function createRenderer(canvas) {
     g.fillStyle = HAIR[(h >> 4) % HAIR.length]; g.fillRect(x - 5, y - 10 + bob, 10, 3); g.fillRect(x + 3, y - 8 + bob, 2, 3);
     if (vip) { g.fillStyle = '#3a2a20'; g.fillRect(x - 7, y - 11 + bob, 14, 2); g.fillRect(x - 4, y - 14 + bob, 8, 3); }
     if (kid) { g.fillStyle = '#e84a3a'; g.fillRect(x - 5, y - 11 + bob, 10, 2); g.fillRect(x - 6, y - 10 + bob, 3, 1); }
+    if (tsuu) { g.fillStyle = '#c8c0d8'; g.fillRect(x - 5, y - 11 + bob, 10, 2); g.fillStyle = '#1a1420'; g.fillRect(x - 4, y - 7 + bob, 3, 1); g.fillRect(x, y - 7 + bob, 3, 1); g.fillRect(x - 1, y - 7 + bob, 1, 1); g.fillStyle = '#d8c070'; g.fillRect(x - 1, y + 1 + bob, 2, 2);
+      if (gst.state === 'wait' && (f >> 5) % 3 === 0) { g.fillStyle = '#e8d0ff'; g.font = 'bold 7px sans-serif'; g.textAlign = 'center'; g.fillText('…', x + 9, y - 12 + bob); g.textAlign = 'left'; } }
     g.fillStyle = '#3a2a20'; g.fillRect(x - 3, y - 6 + bob, 1, 1); g.fillRect(x - 1, y - 6 + bob, 1, 1);
     if (mood === 2) { g.fillRect(x - 3, y - 3 + bob, 3, 1); }
     else if (mood === 1) { g.fillRect(x - 3, y - 3 + bob, 2, 1); }
