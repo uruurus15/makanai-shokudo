@@ -46,6 +46,7 @@ const GLASS = [[1, 1, 1], [2.1, 0.6, 0.6], [3.6, 0.4, 0.4], [5.3, 0.2, 0.3]];
 const MAKE = {
   chop: () => norm(mix(ring(mk(0.12), 900, WOOD, 1, 0, 0.03), env(hp(noise(mk(0.05), 31), 1500), 0.001, 0.02)), 0.3),
   done: () => norm(mix(ring(mk(0.6), 1319, BELL, 0.6, 0, 0.22), ring(mk(0.6), 1760, BELL, 0.3, 0, 0.18)), 0.26),
+  zep: () => norm(mix(ring(mk(0.8), 1568, BELL, 0.5, 0, 0.3), ring(mk(0.8), 2093, BELL, 0.4, 0.07, 0.35), ring(mk(0.8), 2637, BELL, 0.3, 0.14, 0.4)), 0.2), // 絶品: きらりと三つ
   burn: () => norm(mix(ring(mk(0.5), 330, WOOD, 0.8, 0, 0.08), ring(mk(0.5), 330, WOOD, 0.8, 0.15, 0.08), env(lp(noise(mk(0.5), 32), 600), 0.01, 0.4)), 0.36),
   warn: () => norm(mix(ring(mk(0.3), 1200, WOOD, 0.7, 0, 0.03), ring(mk(0.3), 1200, WOOD, 0.7, 0.12, 0.03)), 0.18),
   boil: () => { const d = mk(0.35); const r = rng(33); for (let k = 0; k < 4; k++) { const t0 = Math.abs(r()) * 0.25, f = 380 + Math.abs(r()) * 300; sine(d, f, 0.5, t0, 0.025); } return norm(lp(d, 2500), 0.08); },
