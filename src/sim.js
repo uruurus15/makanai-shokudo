@@ -137,6 +137,9 @@ export function step(s, inp) {
     s.nextOrder = Math.round(st.interval * 60 * (1 - elapsed * 0.25) * (s.orders.length <= 1 ? 0.5 : 1) * (s.rush ? 0.6 : 1));
   }
   updateCat(s, st);
+  // ラストオーダー: 残り LAST_T フレームから、出すたびに LAST_PTS のおまけ。残り10秒は1秒ごとに時計の音
+  if (!s.last && s.timeLeft <= LAST_T) { s.last = true; fx(s, 'last', {}); snd(s, 'rush'); }
+  if (s.last && s.timeLeft <= 600 && s.timeLeft % 60 === 0 && s.timeLeft > 0) snd(s, 'tick');
   if (--s.timeLeft <= 0) { s.timeLeft = 0; s.over = true; snd(s, 'end'); }
 }
 export const OUT_T = 600;
@@ -194,6 +197,7 @@ function updateCat(s, st) {
 }
 
 
+export const LAST_T = 60 * 20, LAST_PTS = 8;
 export const RUSH = [0.45, 0.65], RUSH_MUL = 1.5, VIP_P = 0.16, KID_P = 0.12, GROUP_P = 0.09, GROUP_BONUS = 30;
 let orderSeq = 0;
 export const BENTO_AT = 0.22, BENTO_N = 3, BENTO_BONUS = 0.8;
@@ -384,8 +388,9 @@ function serve(s, t) {
   const dayPts = dmod === 'hurry' ? Math.round(rc.value * 0.3) : dmod === 'pick' && s.daily.dish === cand.id ? rc.value : 0;
   const okaPts = cand.kind === 'okawari' ? Math.round(rc.value * 0.5) : 0;
   const grpPts = cand.grp && !s.orders.some(o => o !== cand && o.grp === cand.grp) && !s.grpMissed?.[cand.grp] ? GROUP_BONUS : 0;
-  const zepPts = (h.zep || 0) * ZEP_PTS;
-  s.score += rc.value + tip + bonus + rushPts + vipPts + dayPts + grpPts + bentoPts + okaPts + zepPts; s.served++; (s.dishCount || (s.dishCount = {}))[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
+  const zepPts = (h.zep || 0) * ZEP_PTS, lastPts = s.last ? LAST_PTS : 0;
+  if (lastPts) s.lastServed = (s.lastServed || 0) + 1;
+  s.score += rc.value + tip + bonus + rushPts + vipPts + dayPts + grpPts + bentoPts + okaPts + zepPts + lastPts; s.served++; (s.dishCount || (s.dishCount = {}))[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
   if (bentoDone) s.bentos = (s.bentos || 0) + 1;
   if (!bento || bentoDone) s.orders = s.orders.filter(o => o !== cand);
   p.hold = null;
@@ -396,7 +401,7 @@ function serve(s, t) {
     s.okawari = (s.okawari || 0) + 1; fx(s, 'okawari', { name: rc.name });
   }
   snd(s, 'serve'); if (s.streak >= 2) snd(s, 'streak'); if (s.streak >= 5 && s.streak % 5 === 0) { snd(s, 'hanjo'); s.ikioi = IKIOI_T; s.ikiois = (s.ikiois || 0) + 1; }
-  fx(s, 'served', { name: rc.name, pts: rc.value, tip, bonus, oka: okaPts, zep: zepPts, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid', bento: bento ? `${cand.got}/${cand.need}` : '', bentoPts });
+  fx(s, 'served', { name: rc.name, pts: rc.value, tip, bonus, oka: okaPts, zep: zepPts, last: lastPts, streak: s.streak, c: t.c, r: t.r, n: cand.n, id: cand.id, rush: rushPts, vip: vipPts, grp: grpPts, kid: cand.kind === 'kid', bento: bento ? `${cand.got}/${cand.need}` : '', bentoPts });
   if (!s.orders.length) s.nextOrder = Math.min(s.nextOrder, 60);
 }
 

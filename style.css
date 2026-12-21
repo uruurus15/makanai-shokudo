@@ -123,3 +123,5 @@ h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; colo
 .hgrid li { margin: 0.12em 0; }
 .hgrid .lead { grid-column: 1 / -1; margin: 0; }
 .hgrid { font-size: 1.02em; }
+#rush.last { background: #6a3aa8; animation: lastpulse 0.5s ease-in-out infinite alternate; }
+@keyframes lastpulse { from { background: #5a2a98; } to { background: #9a5ad8; } }

@@ -154,7 +154,7 @@ function hud() {
   $('score').textContent = s.score;
   const th = STAGES[s.stage].stars, n = stars(s);
   $('starbar').innerHTML = starStr(n) + (n < 3 ? `<small> あと${th[n] - s.score}点</small>` : '');
-  $('rush').classList.toggle('on', !!s.rush);
+  $('rush').classList.toggle('on', !!s.rush || !!s.last); $('rush').textContent = s.last ? 'ラスト +8' : '混雑 ×1.5'; $('rush').classList.toggle('last', !!s.last);
   $('streak').textContent = s.streak >= 2 ? `${s.streak}連続 +${4 * Math.min(s.streak - 1, 5)}` : '';
   if (n > lastStars) { lastStars = n; banner('★'.repeat(n), n === 3 ? '満点の店！' : 'あと ' + (th[n] - s.score) + ' 点で次の★'); audio.play('star'); $('starbar').classList.remove('pop'); void $('starbar').offsetWidth; $('starbar').classList.add('pop'); }
   // 注文の札
@@ -196,6 +196,7 @@ function handleFx() {
     else if (e.t === 'group') toast(`団体さま！「${e.name}」を2つ。両方出すとお礼 +30`, 2200);
     else if (e.t === 'vip') toast(`常連さんが来た！「${e.name}」を早めに。点が2倍`, 2000);
     else if (e.t === 'outage') { if (e.on) banner('停電！', '手もとのちょうちんだけが頼り・お客さんも待ってくれる'); else toast('明かりがもどった', 1600); }
+    else if (e.t === 'last') banner('ラストオーダー！', 'のこり20秒・出すたびに +8');
     else if (e.t === 'rush') { if (e.on) banner('混雑時間！', '注文が次々に来る・料理の点 1.5倍'); else toast('ひと息ついた。混雑がおさまった', 1800); }
     else if (e.t === 'served') { toast(`${e.name}　+${e.pts}${e.tip ? `　心づけ +${e.tip}` : ''}${e.bonus ? `　${e.streak}連続 +${e.bonus}` : ''}${e.rush ? `　混雑 +${e.rush}` : ''}${e.grp ? `　団体さま +${e.grp}` : ''}${e.bento ? `　お弁当 ${e.bento}` : ''}${e.bentoPts ? `　大口のお礼 +${e.bentoPts}` : ''}${e.vip ? `　常連さん +${e.vip}` : ''}`, 1600); const el = ticketEls.get(e.n); if (el) { ticketEls.delete(e.n); el.classList.add('done'); setTimeout(() => el.remove(), 380); } }
     else if (e.t === 'miss') toast(`${e.name}のお客さんが帰ってしまった（-10）`, 2000);
