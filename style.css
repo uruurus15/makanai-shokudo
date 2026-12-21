@@ -115,3 +115,11 @@ h2 { font-weight: normal; letter-spacing: 0.3em; font-size: 2em; margin: 0; colo
 .bigstars .rs { display: inline-block; color: rgba(255,255,255,0.14); text-shadow: none; }
 .bigstars .rs.lit { color: #ffe070; text-shadow: 0 0 14px rgba(255,220,100,0.7); animation: rslit .5s ease-out; }
 @keyframes rslit { 0% { transform: scale(2.2) rotate(-20deg); opacity: 0.2; } 60% { transform: scale(0.9); opacity: 1; } 100% { transform: none; } }
+
+/* あそびかた: 見出しつきの短い箇条を2列に */
+.hgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em 1.6em; max-width: 94%; text-align: left; font-size: 0.9em; line-height: 1.5; }
+.hgrid h4 { margin: 0 0 0.15em; font-size: 1.05em; color: #ffd890; letter-spacing: 0.06em; border-bottom: 1px solid rgba(255,216,144,0.25); }
+.hgrid ul { margin: 0; padding-left: 1.1em; }
+.hgrid li { margin: 0.12em 0; }
+.hgrid .lead { grid-column: 1 / -1; margin: 0; }
+.hgrid { font-size: 1.02em; }
