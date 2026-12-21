@@ -3,8 +3,8 @@ export const T = 24, COLS = 16, ROWS = 9, OX = 48, OY = 42, VW = 480, VH = 270;
 export const K = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32, C: 64 }; // A=持つ・置く  B=切る  C=投げる
 
 // 地図の文字
-export const CRATES = { R: 'rice', N: 'nori', C: 'cucumber', F: 'fish', E: 'egg', T: 'tofu', G: 'onion', H: 'shrimp', M: 'tori', K: 'daikon', I: 'ika' };
-export const STATIONS = { '#': 'counter', B: 'board', P: 'pot', Y: 'pan', D: 'plates', S: 'serve', X: 'trash', Q: 'fry' };
+export const CRATES = { R: 'rice', N: 'nori', C: 'cucumber', F: 'fish', E: 'egg', T: 'tofu', G: 'onion', H: 'shrimp', M: 'tori', K: 'daikon', I: 'ika', Z: 'soba' };
+export const STATIONS = { '#': 'counter', B: 'board', P: 'pot', Y: 'pan', D: 'plates', S: 'serve', X: 'trash', Q: 'fry', W: 'sink' };
 export const STOVE = { pot: true, pan: true, fry: true };
 
 export const ING = {
@@ -19,12 +19,15 @@ export const ING = {
   tori: { name: '鶏肉', cook: 'fry' },
   daikon: { name: '大根', cook: 'pot' },
   ika: { name: 'イカ', cook: 'pan' },
+  soba: { name: 'そば', cook: 'pot', rinse: true, cookK: 0.6 }, // 早くゆだる。ゆでたあと水場で締めると冷たいそば
 };
 // 部品の名前（材料:状態）
 export const PART_NAME = {
   'rice:cook': 'ご飯', 'nori:raw': 'のり', 'cucumber:chop': '刻みきゅうり', 'fish:cook': '焼き魚', 'egg:cook': '卵焼き',
   'tofu:chop': '角切り豆腐', 'tofu:soup': '味噌汁', 'onion:chop': '刻みねぎ', 'shrimp:cook': 'エビ天', 'tori:cook': '唐揚げ', 'daikon:cook': '煮大根', 'ika:cook': 'イカ焼き',
+  'soba:cook': '温かいそば', 'soba:cold': '冷たいそば',
 };
+export const RINSE_T = 100;           // 水場でそばを締めるフレーム
 export const CHOP_TIME = 150;           // 切るのにかかるフレーム
 export const COOK = { pot: 330, pan: 300, fry: 270 }; // 火が通るまで
 export const BURN = { pot: 840, pan: 600, fry: 560 }; // 火が通ってから焦げるまで
@@ -50,6 +53,10 @@ export const RECIPES = {
   ikadon:    { name: 'イカ丼', parts: ['rice:cook', 'ika:cook'], value: 42 },
   kaisen:    { name: '海鮮焼き盛り', parts: ['ika:cook', 'shrimp:cook', 'fish:cook'], value: 68 },
   buridai:   { name: '魚大根定食', parts: ['rice:cook', 'daikon:cook', 'fish:cook'], value: 64 },
+  kake:      { name: 'かけそば', parts: ['soba:cook', 'onion:chop'], value: 30 },
+  zaru:      { name: 'ざるそば', parts: ['soba:cold', 'nori:raw'], value: 36 },
+  tenzaru:   { name: '天ざる', parts: ['soba:cold', 'shrimp:cook'], value: 56 },
+  tsukimi:   { name: '月見そば', parts: ['soba:cook', 'egg:cook', 'onion:chop'], value: 54 },
 };
 
 // ステージ: 16×9 の地図、出る料理と重み、時間、星の基準
@@ -178,6 +185,18 @@ export const STAGES = [
       'Y..............Q',
       'P.....#..#.....Q',
       '#P#YY#######Q#Q#',
+    ] },
+  { id: 10, name: '秋のそば屋', sub: 'ゆでたそばを水で締める', time: 210, interval: 14, pool: { kake: 3, zaru: 3, tenzaru: 2, tsukimi: 2, tendon: 1, onigiri: 1 }, stars: [150, 330, 520],
+    map: [
+      '#ZZ#GG#HH#EE#NR#',
+      'B..............S',
+      'B..............S',
+      '#....PPWW##....D',
+      'Q....######....D',
+      'Q..............X',
+      'P..............#',
+      'Y.....#..#.....#',
+      '#Y###########YY#',
     ] },
 ];
 // 厨房の道具: 集めた星の数で開き、ふつうの店ではずっと効く（今日のまかないでは使わない）

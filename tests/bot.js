@@ -59,7 +59,11 @@ function plan(s, reserved) {
   const board = () => near(s, tilesOf(s, 'board', t => !t.item)) || near(s, tilesOf(s, 'board'));
   const pick = kind => { const t = near(s, tilesOf(s, kind, t => !t.item && !reserved.has(t))); if (t) reserved.add(t); return t; };
   steps.push(...actAt(() => near(s, tilesOf(s, 'plates'))), ...actAt(() => asm));
-  const cooking = [];
+  const cooking = [], cold = [];
+  for (const id of parts) {
+    const [k, st] = id.split(':');
+    if (st === 'cold') { const pt = pick('pot'), sk = pick('sink'); if (!pt || !sk) return [() => 'done']; steps.push(...actAt(crate(k)), ...actAt(() => pt)); cold.push({ pt, sk }); }
+  }
   for (const id of parts) {
     const [k, st] = id.split(':');
     if (st === 'soup') {
@@ -76,6 +80,7 @@ function plan(s, reserved) {
     if (st === 'chop') { let b; steps.push(...actAt(crate(k)), ...actAt(() => (b = board())), chop(() => b), ...actAt(() => b), ...actAt(() => asm)); }
     if (st === 'raw') steps.push(...actAt(crate(k)), ...actAt(() => asm));
   }
+  for (const j of cold) { steps.push(waitFor(() => j.pt.item && j.pt.item.st !== 'raw'), ...actAt(() => j.pt), ...actAt(() => j.sk)); cooking.push(j.sk); }
   // 皿を持って火のところを回り、じかにのせる
   steps.push(...actAt(() => asm));
   if (cooking.length) steps.push(collectAll(cooking));
@@ -141,9 +146,9 @@ function collectAll(list) {
       if (!sub.length) {
         if (!list.length) return 'done';
         if (list.some(pt => pt.item && pt.item.st === 'burn')) return 'abort';
-        const ready = list.filter(pt => pt.item && (pt.item.st === 'cook' || pt.item.st === 'soup'));
+        const ready = list.filter(pt => pt.item && (pt.kind === 'sink' ? pt.item.st === 'cold' : (pt.item.st === 'cook' || pt.item.st === 'soup')));
         if (!ready.length) return 0;
-        const rem = pt => BURN[pt.kind] - pt.t;
+        const rem = pt => (BURN[pt.kind] || 9999) - pt.t;
         const pt = ready.sort((a, b) => rem(a) - rem(b))[0];
         list.splice(list.indexOf(pt), 1);
         sub = [...actAt(() => pt)];

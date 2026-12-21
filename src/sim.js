@@ -1,5 +1,5 @@
 // sim.js — 厨房の中身（60Hz 固定・DOM 非依存）
-import { STOVE, T, COLS, ROWS, K, CRATES, STATIONS, ING, PART_NAME, CHOP_TIME, COOK, BURN, RECIPES, STAGES, PATIENCE, MAX_ORDERS } from './data.js';
+import { STOVE, T, COLS, ROWS, K, CRATES, STATIONS, ING, PART_NAME, CHOP_TIME, RINSE_T, COOK, BURN, RECIPES, STAGES, PATIENCE, MAX_ORDERS } from './data.js';
 export { K };
 
 function rnd(s) { let t = (s.seed += 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -113,10 +113,15 @@ export function step(s, inp) {
     if (t.high) { t.hacc = (t.hacc || 0) + HIGH_K - 1; while (t.hacc >= 1) { t.hacc -= 1; t.t++; } }
     const cooked = it.st === 'cook' || it.st === 'soup';
     if (!cooked && s.tools.pot && s.f % 7 === 0) t.t++;
-    if (!cooked && t.t >= COOK[t.kind]) { it.st = it.k === 'tofu' ? 'soup' : 'cook'; t.t = 0; snd(s, 'done'); fx(s, 'pop', { c: t.c, r: t.r }); }
+    if (!cooked && t.t >= COOK[t.kind] * (ING[it.k].cookK || 1)) { it.st = it.k === 'tofu' ? 'soup' : 'cook'; t.t = 0; snd(s, 'done'); fx(s, 'pop', { c: t.c, r: t.r }); }
     else if (cooked && t.t >= BURN[t.kind]) { it.st = 'burn'; t.t = 0; snd(s, 'burn'); fx(s, 'smoke', { c: t.c, r: t.r }); fx(s, 'shake', { n: 6 }); fx(s, 'msg', { text: `${ING[it.k].name}が焦げた！ 捨て場へ` }); }
     else if (cooked && t0 < BURN[t.kind] - 150 && t.t >= BURN[t.kind] - 150) snd(s, 'warn');
     if (t.t % 40 === 0) snd(s, t.kind === 'pot' ? 'boil' : 'sizzle');
+  }
+  // 水場: ゆでたそばを RINSE_T フレームで冷たいそばに（焦げない）
+  for (const t of s.tiles) {
+    if (t.kind !== 'sink' || !t.item || t.item.plate || t.item.st !== 'cook') continue;
+    if (++t.t >= RINSE_T) { t.item.st = 'cold'; t.t = 0; s.rinsed = (s.rinsed || 0) + 1; snd(s, 'done'); fx(s, 'pop', { c: t.c, r: t.r }); fx(s, 'rinsed', { c: t.c, r: t.r }); }
   }
   // 停電
   if (!s.outDone && 1 - s.timeLeft / (st.time * 60) >= s.outAt) { s.outDone = true; s.outT = OUT_T; fx(s, 'outage', { on: true }); snd(s, 'warn'); }
@@ -261,6 +266,7 @@ function catchOk(s, t, it) {
   if (t.kind === 'trash') return true;
   if (t.kind === 'counter') return !t.item || (t.item.plate && canAddToPlate(t.item, it));
   if (t.kind === 'board') return !t.item;
+  if (t.kind === 'sink') return !t.item && ING[it.k].rinse && it.st === 'cook';
   if (STOVE[t.kind]) return !t.item && ((ING[it.k].cook === t.kind && it.st === 'raw') || (t.kind === 'pot' && it.k === 'tofu' && it.st === 'chop'));
   return false;
 }
@@ -345,12 +351,18 @@ export function interact(s) {
       if (h && !h.plate && !t.item) {
         const ok = (ING[h.k].cook === t.kind && h.st === 'raw') || (t.kind === 'pot' && h.k === 'tofu' && h.st === 'chop');
         if (ok) { t.item = h; p.hold = null; t.t = 0; snd(s, t.kind === 'pot' ? 'potin' : t.kind === 'fry' ? 'fryin' : 'panin'); }
-        else say(t.kind === 'pot' ? '鍋で煮るのは米と大根と、切った豆腐' : t.kind === 'fry' ? '揚げ鍋で揚げるのはエビと鶏肉' : 'フライパンで焼くのは魚と卵とイカ');
+        else say(t.kind === 'pot' ? '鍋で煮るのは米・大根・そばと、切った豆腐' : t.kind === 'fry' ? '揚げ鍋で揚げるのはエビと鶏肉' : 'フライパンで焼くのは魚と卵とイカ');
         return;
       }
       if (h && t.item) say('鍋がふさがっている');
       return;
     }
+    case 'sink':
+      if (!h && t.item) { p.hold = t.item; t.item = null; t.t = 0; snd(s, 'pick'); return; }
+      if (h && !h.plate && !t.item) { if (ING[h.k].rinse && h.st === 'cook') { t.item = h; p.hold = null; t.t = 0; snd(s, 'rinse'); fx(s, 'splash', { c: t.c, r: t.r }); } else say('水場はゆでたそばを水で締める所'); return; }
+      if (h && h.plate && t.item) { if (t.item.st === 'cook') say('まだ締めている'); else if (canAddToPlate(h, t.item)) { addToPlate(s, h, t.item); t.item = null; t.t = 0; } else say('そのお皿にはのせられない'); return; }
+      if (h && t.item) say('水場がふさがっている');
+      return;
     case 'board':
       if (!h && t.item) { p.hold = t.item; t.item = null; t.t = 0; snd(s, 'pick'); return; }
       if (h && !h.plate && !t.item) { t.item = h; p.hold = null; t.t = 0; snd(s, 'put'); if (ING[h.k].chop && h.st === 'raw') say('B（K・X）を押し続けて切る'); return; }

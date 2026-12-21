@@ -1,5 +1,5 @@
 // render.js — 厨房・料理・料理人の描画（480×270）
-import { T, COLS, ROWS, OX, OY, VW, VH, CHOP_TIME, COOK, BURN, STAGES, RECIPES } from './data.js';
+import { T, COLS, ROWS, OX, OY, VW, VH, CHOP_TIME, RINSE_T, COOK, BURN, STAGES, RECIPES, ING } from './data.js';
 import { facing, ZEP_T } from './sim.js';
 
 const CHIPCOL = { cucumber: '#7ac860', tofu: '#f4f2ea', onion: '#6ac050' };
@@ -14,6 +14,7 @@ const THEME = [
   { floor: ['#d6ae9a', '#caa28e'], wall: '#5a3a44', top: '#f6e6e0', edge: '#b88a80' },   // 花見
   { floor: ['#8e7a66', '#82705c'], wall: '#1a1a2a', top: '#e4dccc', edge: '#7a6a58' },   // おでん屋
   { floor: ['#e6d2a0', '#dac694'], wall: '#2e6a8e', top: '#f6eedc', edge: '#b8986a' },   // 海の家
+  { floor: ['#b8906a', '#ac845e'], wall: '#4a2a1e', top: '#f0dec4', edge: '#a07850' },   // 秋のそば屋
 ];
 
 // 料理の小さな絵（中心 x,y、だいたい 12px）
@@ -52,6 +53,9 @@ export function drawItem(g, it, x, y, sc = 1) {
     case 'tori:cook': for (const [dx, dy] of [[-3, 1], [2, 1], [0, -2]]) { g.fillStyle = '#a8601e'; g.beginPath(); g.arc(dx, dy, 3.2, 0, 7); g.fill(); g.fillStyle = '#d8902e'; g.fillRect(dx - 1.5, dy - 1.5, 2, 1); } break;
     case 'shrimp:raw': g.fillStyle = '#e88a7a'; g.beginPath(); g.arc(0, 0, 4.5, 0.6, 5.2); g.lineWidth = 3; g.strokeStyle = '#e88a7a'; g.stroke(); g.fillStyle = '#f0b0a0'; g.fillRect(-1, -4, 2, 1); g.fillStyle = '#d0503a'; g.fillRect(3, -4, 3, 2); break;
     case 'shrimp:cook': g.fillStyle = '#e8b048'; g.beginPath(); g.ellipse(-1, 0, 6, 3.2, -0.3, 0, 7); g.fill(); g.fillStyle = '#f8d880'; g.fillRect(-4, -2, 2, 1); g.fillRect(0, -1, 2, 1); g.fillRect(-2, 1, 2, 1); g.fillStyle = '#d0503a'; g.fillRect(4, -4, 3, 2); break;
+    case 'soba:raw': g.fillStyle = '#9a8a6e'; g.fillRect(-6, -4, 12, 8); g.fillStyle = '#7a6c54'; for (let i = -3; i <= 3; i += 2) g.fillRect(-6, i, 12, 1); g.fillStyle = '#b8a888'; g.fillRect(-6, -4, 12, 1); g.fillStyle = '#f0e8d0'; g.fillRect(-1, -5, 3, 10); g.fillStyle = '#c84a3a'; g.fillRect(-1, -1, 3, 2); break;
+    case 'soba:cook': g.fillStyle = '#7a2a1e'; g.beginPath(); g.ellipse(0, 1, 6.5, 4.2, 0, 0, 7); g.fill(); g.fillStyle = '#9a5a2a'; g.beginPath(); g.ellipse(0, 0, 5, 3, 0, 0, 7); g.fill(); g.strokeStyle = '#c8b090'; g.lineWidth = 0.8; for (let i = -2; i <= 2; i += 2) { g.beginPath(); g.moveTo(-4, i * 0.6); g.quadraticCurveTo(0, i * 0.6 - 1.5, 4, i * 0.6); g.stroke(); } break;
+    case 'soba:cold': g.fillStyle = '#c8a860'; g.fillRect(-6, -4, 12, 8); g.fillStyle = '#a88a48'; for (let i = -5; i <= 5; i += 2) g.fillRect(i, -4, 1, 8); g.strokeStyle = '#6a5a48'; g.lineWidth = 0.9; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(-4, i * 1.2); g.quadraticCurveTo(0, i * 1.2 - 1.2, 4, i * 1.2 + 0.4); g.stroke(); } break;
     case 'onion:chop': for (let i = 0; i < 5; i++) { g.fillStyle = '#5ab048'; g.beginPath(); g.arc(-4 + i * 2, (i % 2) * 2 - 1, 1.6, 0, 7); g.fill(); } break;
     default: g.fillStyle = '#fff'; g.fillRect(-3, -3, 6, 6);
   }
@@ -115,6 +119,13 @@ export function createRenderer(canvas) {
         b.fillStyle = '#1e1e22'; b.beginPath(); b.arc(cx, cy, 7, 0, 7); b.fill();
         b.strokeStyle = '#5a5a60'; b.lineWidth = 1; b.beginPath(); b.arc(cx, cy, 6, 0, 7); b.stroke();
         break;
+      case 'sink':
+        b.fillStyle = '#8a9aa4'; b.fillRect(x + 2, y + 2, T - 4, T - 8);
+        b.fillStyle = '#5a6a74'; b.fillRect(x + 3, y + 4, T - 6, T - 11);
+        b.fillStyle = '#5a9ac8'; b.fillRect(x + 4, y + 7, T - 8, T - 15);
+        b.fillStyle = 'rgba(255,255,255,0.45)'; b.fillRect(x + 5, y + 8, 5, 1);
+        b.fillStyle = '#c8d0d4'; b.fillRect(x + 11, y + 1, 2, 4); b.fillRect(x + 11, y + 1, 5, 2);
+        break;
       case 'plates':
         for (let i = 0; i < 4; i++) { b.fillStyle = i % 2 ? '#e4e4de' : '#f8f8f4'; b.beginPath(); b.ellipse(cx, cy + 3 - i * 2, 8, 4.5, 0, 0, 7); b.fill(); }
         break;
@@ -138,6 +149,8 @@ export function createRenderer(canvas) {
       if (e.t === 'catch') { pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 10, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4 - 1, life: 16, col: i % 2 ? '#fff4c0' : '#ffffff' }); } }
       if (e.t === 'toss') for (let i = 0; i < 4; i++) chips.push({ x: OX + e.x + (Math.random() - 0.5) * 6, y: OY + e.y + 6, vx: -s.p.fx * (0.6 + Math.random()), vy: -s.p.fy * (0.6 + Math.random()) - 0.3, life: 14, col: 'rgba(255,255,255,0.8)' });
       if (e.t === 'zep') floats.push({ x: OX + e.c * T + 12, y: OY + e.r * T - 2, text: '絶品！', col: '#ffe070', life: 60, big: 1 });
+      if (e.t === 'splash') for (let i = 0; i < 10; i++) { const a = -Math.PI * (0.15 + 0.7 * Math.random()); chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 8, vx: Math.cos(a) * (0.8 + Math.random() * 1.4), vy: Math.sin(a) * (1 + Math.random() * 1.6), life: 18 + Math.random() * 8, col: i % 2 ? 'rgba(170,215,255,0.95)' : 'rgba(255,255,255,0.9)' }); }
+      if (e.t === 'rinsed') floats.push({ x: OX + e.c * T + 12, y: OY + e.r * T - 2, text: '締まった', col: '#bfe4ff', life: 50, big: 0 });
       if (e.t === 'pop') pops.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 4, life: 30 });
       else if (e.t === 'chip') { const col = CHIPCOL[e.k] || '#fff'; for (let i = 0; i < 4; i++) chips.push({ x: OX + e.c * T + 12, y: OY + e.r * T + 9, vx: (Math.random() - 0.5) * 2.2, vy: -1 - Math.random() * 1.4, life: 22 + Math.random() * 10, col }); }
       else if (e.t === 'shake') shakeT = Math.max(shakeT, e.n);
@@ -189,7 +202,7 @@ export function createRenderer(canvas) {
         if (t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry') {
           const it = t.item;
           if (it.st !== 'burn') { flames(cx, cy, f + t.c * 7); if (t.high) flames(cx, cy, f * 2 + t.c * 7 + 5, true); }
-          if (t.kind === 'pot') { g.fillStyle = '#8a8a92'; g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill(); g.fillStyle = it.st === 'burn' ? '#3a2a20' : it.k === 'tofu' ? (it.st === 'soup' ? '#b07840' : '#c8a878') : it.k === 'daikon' ? (it.st === 'cook' ? '#c89a58' : '#d8c8a8') : '#e8e4d8'; g.beginPath(); g.arc(cx, cy, 4.5, 0, 7); g.fill(); if (it.k === 'tofu') { g.fillStyle = '#f8f4ea'; g.fillRect(cx - 2, cy - 1, 2, 2); g.fillRect(cx + 1, cy, 2, 2); } }
+          if (t.kind === 'pot') { g.fillStyle = '#8a8a92'; g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill(); g.fillStyle = it.st === 'burn' ? '#3a2a20' : it.k === 'tofu' ? (it.st === 'soup' ? '#b07840' : '#c8a878') : it.k === 'daikon' ? (it.st === 'cook' ? '#c89a58' : '#d8c8a8') : it.k === 'soba' ? (it.st === 'cook' ? '#8a7860' : '#a89a80') : '#e8e4d8'; g.beginPath(); g.arc(cx, cy, 4.5, 0, 7); g.fill(); if (it.k === 'tofu') { g.fillStyle = '#f8f4ea'; g.fillRect(cx - 2, cy - 1, 2, 2); g.fillRect(cx + 1, cy, 2, 2); } }
           else if (t.kind === 'fry') { g.fillStyle = it.st === 'burn' ? '#5a3a1a' : '#d8a030'; g.fillRect(x + 4, y + 4, T - 8, T - 12); for (let i = 0; i < 4; i++) { const ph = (f * 0.25 + i * 1.7 + t.c) % 6; g.fillStyle = 'rgba(255,240,180,0.85)'; g.fillRect(x + 6 + ((i * 5 + t.r * 3) % 12), y + 5 + Math.floor(ph), 1, 1); } drawItem(g, it, cx, cy, 0.9); }
           else { g.fillStyle = '#2a2a2e'; g.beginPath(); g.arc(cx, cy, 6.5, 0, 7); g.fill(); g.fillRect(cx + 5, cy - 1, 6, 2); drawItem(g, it, cx, cy, 0.85); }
           // 湯気・煙
@@ -202,10 +215,16 @@ export function createRenderer(canvas) {
             if (f % 6 === 0) pops.push({ x: cx - 6 + Math.random() * 12, y: cy - 8 + Math.random() * 6, life: 14, gold: true });
           }
           if (it.st !== 'burn') {
-            if (!cooked) bar(x + 3, y + 1, T - 6, t.t / COOK[t.kind], '#70d060');
+            if (!cooked) bar(x + 3, y + 1, T - 6, t.t / (COOK[t.kind] * (ING[it.k].cookK || 1)), '#70d060');
             else if (t.t > BURN[t.kind] * 0.45) { if ((f >> 3) & 1) bar(x + 3, y + 1, T - 6, 1 - t.t / BURN[t.kind], '#ff5040'); g.fillStyle = (f >> 3) & 1 ? '#ff5040' : '#ffd040'; g.fillRect(x + T - 6, y + 2, 3, 6); g.fillRect(x + T - 6, y + 9, 3, 2); }
             else { g.fillStyle = '#ffffff'; g.fillRect(x + T - 6, y + 2, 3, 3); }
           }
+        } else if (t.kind === 'sink') {
+          const it = t.item, cold = it.st === 'cold';
+          if (!cold) { g.fillStyle = 'rgba(190,225,255,0.8)'; for (let i = 0; i < 3; i++) g.fillRect(x + 14, y + 4 + ((f + i * 3) % 8), 1, 2); if (f % 5 === 0) chips.push({ x: cx - 4 + Math.random() * 8, y: cy + 2, vx: (Math.random() - 0.5) * 1.2, vy: -0.8 - Math.random() * 0.6, life: 12, col: 'rgba(200,230,255,0.9)' }); }
+          drawItem(g, it, cx, cy + 1, 0.95);
+          if (!cold) bar(x + 3, y + 1, T - 6, t.t / RINSE_T, '#7ac8ff');
+          else if ((f >> 4) & 1) { g.fillStyle = 'rgba(220,240,255,0.9)'; g.fillRect(x + 4, y + 3, 1, 1); g.fillRect(x + 18, y + 6, 1, 1); g.fillRect(x + 7, y + 12, 1, 1); }
         } else drawItem(g, t.item, cx, cy, 1);
         if (t.kind === 'board' && t.item.st === 'raw' && t.t > 0) bar(x + 3, y + 1, T - 6, t.t / CHOP_TIME, '#60b0ff');
       }
@@ -406,6 +425,10 @@ export function createRenderer(canvas) {
       const px = 22, py = VH * 0.72; g.fillStyle = '#8a6a4a'; g.fillRect(px, py - 18, 1, 22);
       g.fillStyle = '#e84a3a'; g.beginPath(); g.moveTo(px - 14, py - 14); g.quadraticCurveTo(px, py - 30, px + 14, py - 14); g.fill();
       g.fillStyle = '#fff4e8'; g.beginPath(); g.moveTo(px - 5, py - 16); g.quadraticCurveTo(px, py - 29, px + 5, py - 16); g.fill();
+    }
+    if (s.stage === 9) { // そば屋: 左の外に紅葉が舞う
+      if (f % 4 === 0) drops.push({ x: Math.random() * 46, y: -4, v: 0.35 + Math.random() * 0.35, ph: Math.random() * 6, col: ['#d8482a', '#e88a2a', '#e8b83a', '#b83a2a'][Math.floor(Math.random() * 4)] });
+      for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x += Math.sin(d.y * 0.05 + d.ph) * 0.6; if (d.y > VH) { drops.splice(i, 1); continue; } const w = Math.abs(Math.sin(d.y * 0.08 + d.ph)); g.fillStyle = d.col || '#d8482a'; g.fillRect(Math.round(d.x), Math.round(d.y), Math.max(1, Math.round(3 * w)), 2); g.fillRect(Math.round(d.x + 1.5 * w) , Math.round(d.y) - 1, 1, 1); }
     }
     if (s.stage === 7) { // おでん屋: 左の外に赤ちょうちんと雪
       const x = 24 + Math.sin(f * 0.03) * 1.2, y = OY + 40;
