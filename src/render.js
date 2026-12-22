@@ -1,155 +1,33 @@
-// render.js — 厨房・料理・料理人の描画（480×270）
-import { T, COLS, ROWS, OX, OY, VW, VH, CHOP_TIME, RINSE_T, BELT_T, COOK, BURN, STAGES, RECIPES, ING } from './data.js';
+// render.js — 並べる順・粒・文字・店の空気（座標は 480×270 のまま、3倍の細かさで描く）
+import { T, OX, OY, VW, VH, CHOP_TIME, RINSE_T, BELT_T, COOK, BURN, STAGES, RECIPES, ING } from './data.js';
 import { facing, ZEP_T } from './sim.js';
+import { SS, mk, css, glow, puff, flame, shadow, oval, rr, poly, blob, body, ball, stroke, h2, vignette } from './art.js';
+import { drawItem } from './food.js';
+import { LOOK, bakeKitchen, knife, potBack } from './kitchen.js';
+import { bakeScene, drawWall, lantern, L } from './scene.js';
+import { drawChef, drawGuest, drawBubble, drawCat } from './people.js';
+import { drawTitle } from './title.js';
+export { drawItem };
 
-const CHIPCOL = { maguro: '#d84a50', cucumber: '#7ac860', tofu: '#f4f2ea', onion: '#6ac050' };
-const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const THEME = [
-  { floor: ['#c9a272', '#bf9866'], wall: '#5a3e2a', top: '#e8d3a8', edge: '#a9845a' },   // 朝
-  { floor: ['#d2b48a', '#c6a87c'], wall: '#4a3a2c', top: '#efe0c0', edge: '#b0905e' },   // 昼
-  { floor: ['#9aa6a8', '#8e9a9c'], wall: '#36404a', top: '#dfe4e2', edge: '#9aa4a8' },   // 雨
-  { floor: ['#b89a7a', '#ac8e6e'], wall: '#4a3226', top: '#e8d8bc', edge: '#a48462' },   // 細長い
-  { floor: ['#8a5a4a', '#7e4e40'], wall: '#2a1a24', top: '#f0d8b0', edge: '#b07a50' },   // 祭り
-  { floor: ['#a88a6a', '#9c7e60'], wall: '#1e2a3a', top: '#ece4d4', edge: '#8a7a6a' },   // 年越し
-  { floor: ['#d6ae9a', '#caa28e'], wall: '#5a3a44', top: '#f6e6e0', edge: '#b88a80' },   // 花見
-  { floor: ['#8e7a66', '#82705c'], wall: '#1a1a2a', top: '#e4dccc', edge: '#7a6a58' },   // おでん屋
-  { floor: ['#e6d2a0', '#dac694'], wall: '#2e6a8e', top: '#f6eedc', edge: '#b8986a' },   // 海の家
-  { floor: ['#b8906a', '#ac845e'], wall: '#4a2a1e', top: '#f0dec4', edge: '#a07850' },   // 秋のそば屋
-  { floor: ['#b4bcc0', '#a8b0b6'], wall: '#1e3a52', top: '#f2ead8', edge: '#8a9aa6' },   // 港の回転すし
-];
+const CHIPCOL = { maguro: '#e8505c', cucumber: '#8cdc6c', tofu: '#fffdf4', onion: '#6cc850' };
+const FONT = '"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif', MIN = '"Yu Mincho","Hiragino Mincho ProN","BIZ UDPMincho",serif', LS = 0.5;
 
-// 料理の小さな絵（中心 x,y、だいたい 12px）
-export function drawItem(g, it, x, y, sc = 1) {
-  if (!it) return;
-  g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(sc, sc);
-  if (it.plate) {
-    g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(0, 2, 8, 5, 0, 0, 7); g.fill();
-    g.fillStyle = '#f4f4f0'; g.beginPath(); g.ellipse(0, 1, 8, 5.5, 0, 0, 7); g.fill();
-    g.fillStyle = '#d8dcdc'; g.beginPath(); g.ellipse(0, 1, 5.5, 3.5, 0, 0, 7); g.fill();
-    const n = it.parts.length;
-    it.parts.forEach((p, i) => { const [k, st] = p.split(':'); drawItem(g, { k, st }, (i - (n - 1) / 2) * 5, -1, 0.62); });
-    g.restore(); return;
-  }
-  const { k, st } = it;
-  if (st === 'burn') { g.fillStyle = '#2a2222'; g.beginPath(); g.ellipse(0, 1, 5, 3.5, 0, 0, 7); g.fill(); g.fillStyle = '#4a3a3a'; g.fillRect(-2, -1, 2, 1); g.restore(); return; }
-  switch (k + ':' + st) {
-    case 'rice:raw': g.fillStyle = '#d8c8a0'; g.fillRect(-4, -5, 8, 10); g.fillStyle = '#b8a070'; g.fillRect(-4, -5, 8, 2); g.fillStyle = '#fff8e8'; g.fillRect(-2, 0, 4, 3); break;
-    case 'rice:cook': g.fillStyle = '#7a4a3a'; g.beginPath(); g.ellipse(0, 2, 6, 3.5, 0, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(0, 0, 5, 3.5, 0, Math.PI, 0); g.fill(); g.fillRect(-5, 0, 10, 1); break;
-    case 'nori:raw': g.fillStyle = '#1e3a2a'; g.fillRect(-5, -4, 10, 8); g.fillStyle = '#2e5a3e'; g.fillRect(-4, -3, 3, 1); g.fillRect(1, 1, 3, 1); break;
-    case 'cucumber:raw': g.fillStyle = '#3a8a3a'; g.beginPath(); g.ellipse(0, 0, 6, 2.5, -0.5, 0, 7); g.fill(); g.fillStyle = '#6ab85a'; g.fillRect(-2, -1, 3, 1); break;
-    case 'cucumber:chop': for (let i = 0; i < 3; i++) { g.fillStyle = '#3a8a3a'; g.beginPath(); g.arc(-3.5 + i * 3.5, i % 2, 2.4, 0, 7); g.fill(); g.fillStyle = '#c8e8a0'; g.beginPath(); g.arc(-3.5 + i * 3.5, i % 2, 1.5, 0, 7); g.fill(); } break;
-    case 'fish:raw': g.fillStyle = '#6a8aa8'; g.beginPath(); g.ellipse(-1, 0, 5, 2.6, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(3, 0); g.lineTo(7, -3); g.lineTo(7, 3); g.fill(); g.fillStyle = '#e8f0f8'; g.fillRect(-4, -1, 1, 1); break;
-    case 'fish:cook': g.fillStyle = '#a8642a'; g.beginPath(); g.ellipse(-1, 0, 5, 2.6, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(3, 0); g.lineTo(7, -3); g.lineTo(7, 3); g.fill(); g.fillStyle = '#5a3018'; g.fillRect(-3, -1, 1, 3); g.fillRect(0, -1, 1, 3); break;
-    case 'egg:raw': g.fillStyle = '#f8f0e0'; g.beginPath(); g.ellipse(0, 0, 3.5, 4.5, 0, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(-1, -3, 1, 2); break;
-    case 'egg:cook': g.fillStyle = '#f0c030'; g.fillRect(-5, -3, 10, 6); g.fillStyle = '#d89a18'; g.fillRect(-5, -1, 10, 1); g.fillRect(-5, 2, 10, 1); g.fillStyle = '#ffe070'; g.fillRect(-4, -3, 3, 1); break;
-    case 'tofu:raw': g.fillStyle = '#f4f2ea'; g.fillRect(-5, -4, 10, 8); g.fillStyle = '#d8d4c8'; g.fillRect(-5, 3, 10, 1); break;
-    case 'tofu:chop': g.fillStyle = '#f4f2ea'; for (let i = 0; i < 4; i++) g.fillRect(-5 + (i % 2) * 6, -4 + Math.floor(i / 2) * 5, 4, 4); g.fillStyle = '#d8d4c8'; g.fillRect(-5, -1, 4, 1); g.fillRect(1, 4, 4, 1); break;
-    case 'tofu:soup': g.fillStyle = '#5a2a1a'; g.beginPath(); g.ellipse(0, 1, 6, 4, 0, 0, 7); g.fill(); g.fillStyle = '#c88a48'; g.beginPath(); g.ellipse(0, 0, 4.5, 2.5, 0, 0, 7); g.fill(); g.fillStyle = '#f8f4ea'; g.fillRect(-2, -1, 2, 2); g.fillRect(1, 0, 2, 2); break;
-    case 'onion:raw': g.fillStyle = '#4aa040'; g.fillRect(-1, -6, 2, 9); g.fillRect(1, -5, 1, 6); g.fillStyle = '#f0f0e0'; g.fillRect(-1, 3, 3, 3); break;
-    case 'ika:raw': g.fillStyle = '#f4e4e8'; g.beginPath(); g.moveTo(0, -6); g.lineTo(4, -1); g.lineTo(3, 3); g.lineTo(-3, 3); g.lineTo(-4, -1); g.fill(); g.fillStyle = '#e8c8d0'; for (let i = -3; i <= 3; i += 2) g.fillRect(i, 3, 1, 3 + (i & 1)); g.fillStyle = '#2a1a20'; g.fillRect(-2, 1, 1, 1); g.fillRect(1, 1, 1, 1); break;
-    case 'ika:cook': g.fillStyle = '#b86a3a'; g.beginPath(); g.moveTo(0, -6); g.lineTo(4, -1); g.lineTo(3, 3); g.lineTo(-3, 3); g.lineTo(-4, -1); g.fill(); g.fillStyle = '#8a4a22'; for (let i = -3; i <= 3; i += 2) g.fillRect(i, 3, 1, 3); g.fillStyle = '#e09a5a'; g.fillRect(-2, -3, 1, 4); g.fillRect(1, -2, 1, 4); g.fillStyle = '#d8c8a0'; g.fillRect(0, 5, 1, 3); break;
-    case 'daikon:raw': g.fillStyle = '#f4f0e4'; g.beginPath(); g.ellipse(0, 1, 3.6, 5.5, 0.35, 0, 7); g.fill(); g.fillStyle = '#d8d4c4'; g.fillRect(-1, 2, 3, 1); g.fillStyle = '#6ab04a'; g.fillRect(-4, -7, 2, 4); g.fillRect(-2, -8, 2, 4); g.fillRect(0, -7, 2, 3); break;
-    case 'daikon:cook': g.fillStyle = '#c89a58'; g.beginPath(); g.ellipse(0, 1, 5.5, 4, 0, 0, 7); g.fill(); g.fillStyle = '#e8c890'; g.beginPath(); g.ellipse(0, 0, 4, 2.6, 0, 0, 7); g.fill(); g.fillStyle = '#b07838'; g.fillRect(-1, -1, 3, 1); break;
-    case 'tori:raw': g.fillStyle = '#f0b8a8'; g.beginPath(); g.ellipse(-1, 0, 5, 3.6, 0.3, 0, 7); g.fill(); g.fillStyle = '#f8d8c8'; g.fillRect(-3, -2, 3, 1); g.fillStyle = '#d89080'; g.fillRect(1, 1, 3, 1); break;
-    case 'tori:cook': for (const [dx, dy] of [[-3, 1], [2, 1], [0, -2]]) { g.fillStyle = '#a8601e'; g.beginPath(); g.arc(dx, dy, 3.2, 0, 7); g.fill(); g.fillStyle = '#d8902e'; g.fillRect(dx - 1.5, dy - 1.5, 2, 1); } break;
-    case 'shrimp:raw': g.fillStyle = '#e88a7a'; g.beginPath(); g.arc(0, 0, 4.5, 0.6, 5.2); g.lineWidth = 3; g.strokeStyle = '#e88a7a'; g.stroke(); g.fillStyle = '#f0b0a0'; g.fillRect(-1, -4, 2, 1); g.fillStyle = '#d0503a'; g.fillRect(3, -4, 3, 2); break;
-    case 'shrimp:cook': g.fillStyle = '#e8b048'; g.beginPath(); g.ellipse(-1, 0, 6, 3.2, -0.3, 0, 7); g.fill(); g.fillStyle = '#f8d880'; g.fillRect(-4, -2, 2, 1); g.fillRect(0, -1, 2, 1); g.fillRect(-2, 1, 2, 1); g.fillStyle = '#d0503a'; g.fillRect(4, -4, 3, 2); break;
-    case 'soba:raw': g.fillStyle = '#9a8a6e'; g.fillRect(-6, -4, 12, 8); g.fillStyle = '#7a6c54'; for (let i = -3; i <= 3; i += 2) g.fillRect(-6, i, 12, 1); g.fillStyle = '#b8a888'; g.fillRect(-6, -4, 12, 1); g.fillStyle = '#f0e8d0'; g.fillRect(-1, -5, 3, 10); g.fillStyle = '#c84a3a'; g.fillRect(-1, -1, 3, 2); break;
-    case 'soba:cook': g.fillStyle = '#7a2a1e'; g.beginPath(); g.ellipse(0, 1, 6.5, 4.2, 0, 0, 7); g.fill(); g.fillStyle = '#9a5a2a'; g.beginPath(); g.ellipse(0, 0, 5, 3, 0, 0, 7); g.fill(); g.strokeStyle = '#c8b090'; g.lineWidth = 0.8; for (let i = -2; i <= 2; i += 2) { g.beginPath(); g.moveTo(-4, i * 0.6); g.quadraticCurveTo(0, i * 0.6 - 1.5, 4, i * 0.6); g.stroke(); } break;
-    case 'soba:cold': g.fillStyle = '#c8a860'; g.fillRect(-6, -4, 12, 8); g.fillStyle = '#a88a48'; for (let i = -5; i <= 5; i += 2) g.fillRect(i, -4, 1, 8); g.strokeStyle = '#6a5a48'; g.lineWidth = 0.9; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(-4, i * 1.2); g.quadraticCurveTo(0, i * 1.2 - 1.2, 4, i * 1.2 + 0.4); g.stroke(); } break;
-    case 'maguro:raw': g.fillStyle = '#8a1e2a'; g.fillRect(-6, -4, 12, 8); g.fillStyle = '#c83a44'; g.fillRect(-6, -4, 12, 6); g.fillStyle = '#e88a8a'; g.fillRect(-4, -3, 1, 5); g.fillRect(0, -3, 1, 5); g.fillRect(4, -3, 1, 5); break;
-    case 'maguro:chop': for (let i = 0; i < 3; i++) { g.save(); g.translate(-4 + i * 4, i % 2 ? 0 : 1); g.rotate(-0.3); g.fillStyle = '#d04048'; g.fillRect(-2, -4, 4, 8); g.fillStyle = '#f0a0a0'; g.fillRect(-1, -3, 1, 6); g.restore(); } break;
-    case 'onion:chop': for (let i = 0; i < 5; i++) { g.fillStyle = '#5ab048'; g.beginPath(); g.arc(-4 + i * 2, (i % 2) * 2 - 1, 1.6, 0, 7); g.fill(); } break;
-    default: g.fillStyle = '#fff'; g.fillRect(-3, -3, 6, 6);
-  }
-  g.restore();
-}
-
+export function stageThumb(s) { const i = s.stage, c = document.createElement('canvas'); c.width = 330; c.height = 130; const g = c.getContext('2d'), k = bakeKitchen(s, 1.5), sc = bakeScene(i, 1.5); g.imageSmoothingQuality = 'high'; for (const m of [k, sc]) g.drawImage(m.c, 40 * 1.5, 36 * 1.5, 400 * 1.5, 158 * 1.5, 0, 0, 330, 130); return c; }
 export function createRenderer(canvas) {
+  canvas.width = VW * SS; canvas.height = VH * SS;
   const g = canvas.getContext('2d');
-  g.imageSmoothingEnabled = false;
   const pops = [], steam = [], chips = [], floats = [], trail = [], drops = [];
   const confetti = []; let hanjo = null;
-  const flyers = []; // 出した料理が受け渡し口からお客さんの手へ飛ぶ // 連続で出したときのお祝い（5・10・15…連続）
+  const flyers = []; // 出した料理が受け渡し口からお客さんの手へ飛ぶ
   const guests = new Map(); let shakeT = 0, vig = null; const fw = []; // fw: 祭りの夜の花火
-  let bg = null, bgStage = -1;
-
-  function buildBg(s) {
-    bg = document.createElement('canvas'); bg.width = VW; bg.height = VH;
-    const b = bg.getContext('2d'), th = THEME[s.stage % THEME.length];
-    b.fillStyle = th.wall; b.fillRect(0, 0, VW, VH);
-    // 壁の模様
-    for (let y = 0; y < VH; y += 8) for (let x = (y / 8) % 2 * 8; x < VW; x += 16) { b.fillStyle = 'rgba(255,255,255,0.03)'; b.fillRect(x, y, 15, 7); }
-    for (const t of s.tiles) {
-      const x = OX + t.c * T, y = OY + t.r * T;
-      if (t.kind === 'floor') {
-        b.fillStyle = th.floor[(t.c + t.r) % 2]; b.fillRect(x, y, T, T);
-        b.fillStyle = 'rgba(0,0,0,0.07)'; b.fillRect(x, y + 11, T, 1); b.fillRect(x + (t.r % 2 ? 6 : 16), y, 1, 11); b.fillRect(x + (t.r % 2 ? 14 : 4), y + 12, 1, 12);
-      }
-    }
-    // 床の上の影（台の下側）
-    for (const t of s.tiles) if (t.kind !== 'floor') { const x = OX + t.c * T, y = OY + t.r * T; b.fillStyle = 'rgba(0,0,0,0.25)'; b.fillRect(x + 2, y + T, T - 2, 4); }
-    for (const t of s.tiles) if (t.kind !== 'floor') drawStationBase(b, t, OX + t.c * T, OY + t.r * T, th);
-    bgStage = s.stage + ':' + s.seedTag;
-  }
-
-  function drawStationBase(b, t, x, y, th) {
-    // 台
-    b.fillStyle = th.edge; b.fillRect(x, y, T, T);
-    b.fillStyle = th.top; b.fillRect(x + 1, y + 1, T - 2, T - 6);
-    b.fillStyle = 'rgba(0,0,0,0.12)'; b.fillRect(x + 1, y + T - 6, T - 2, 1);
-    const cx = x + 12, cy = y + 9;
-    switch (t.kind) {
-      case 'crate':
-        b.fillStyle = '#9a6a3a'; b.fillRect(x + 2, y + 2, T - 4, T - 8);
-        b.fillStyle = '#b8844a'; b.fillRect(x + 3, y + 3, T - 6, T - 10);
-        b.fillStyle = '#8a5a2a'; b.fillRect(x + 3, y + 8, T - 6, 1);
-        drawItem(b, { k: t.ing, st: 'raw' }, cx, cy, 1);
-        break;
-      case 'board':
-        b.fillStyle = '#e8c890'; b.fillRect(x + 3, y + 3, T - 6, T - 10);
-        b.fillStyle = '#c8a060'; b.fillRect(x + 3, y + T - 8, T - 6, 1);
-        b.fillStyle = '#b8b8c0'; b.fillRect(x + T - 7, y + 4, 2, 8); b.fillStyle = '#4a3a2a'; b.fillRect(x + T - 7, y + 12, 2, 3);
-        break;
-      case 'fry':
-        b.fillStyle = '#5a5a62'; b.fillRect(x + 2, y + 2, T - 4, T - 8);
-        b.fillStyle = '#2a2a2e'; b.fillRect(x + 3, y + 3, T - 6, T - 10);
-        b.fillStyle = '#8a6a2a'; b.fillRect(x + 4, y + 4, T - 8, T - 12);
-        b.fillStyle = '#9a9aa2'; b.fillRect(x + T - 4, y + 6, 3, 2);
-        break;
-      case 'pot': case 'pan':
-        b.fillStyle = '#3a3a40'; b.fillRect(x + 2, y + 2, T - 4, T - 8);
-        b.fillStyle = '#1e1e22'; b.beginPath(); b.arc(cx, cy, 7, 0, 7); b.fill();
-        b.strokeStyle = '#5a5a60'; b.lineWidth = 1; b.beginPath(); b.arc(cx, cy, 6, 0, 7); b.stroke();
-        break;
-      case 'sink':
-        b.fillStyle = '#8a9aa4'; b.fillRect(x + 2, y + 2, T - 4, T - 8);
-        b.fillStyle = '#5a6a74'; b.fillRect(x + 3, y + 4, T - 6, T - 11);
-        b.fillStyle = '#5a9ac8'; b.fillRect(x + 4, y + 7, T - 8, T - 15);
-        b.fillStyle = 'rgba(255,255,255,0.45)'; b.fillRect(x + 5, y + 8, 5, 1);
-        b.fillStyle = '#c8d0d4'; b.fillRect(x + 11, y + 1, 2, 4); b.fillRect(x + 11, y + 1, 5, 2);
-        break;
-      case 'belt':
-        b.fillStyle = '#c8d0d6'; b.fillRect(x, y, T, T); b.fillStyle = '#39424c'; b.fillRect(x + 2, y + 2, T - 4, T - 4);
-        { const [dx, dy] = t.dir; if (dx) b.fillRect(x, y + 2, T, T - 4); else b.fillRect(x + 2, y, T - 4, T); } // 流れの向きに溝をつなぐ
-        break;
-      case 'plates':
-        for (let i = 0; i < 4; i++) { b.fillStyle = i % 2 ? '#e4e4de' : '#f8f8f4'; b.beginPath(); b.ellipse(cx, cy + 3 - i * 2, 8, 4.5, 0, 0, 7); b.fill(); }
-        break;
-      case 'serve':
-        b.fillStyle = '#6a4a2a'; b.fillRect(x + 1, y + 1, T - 2, T - 6);
-        b.fillStyle = '#f0e0b0'; b.fillRect(x + 3, y + 3, T - 6, T - 10);
-        b.fillStyle = '#d4a030'; b.beginPath(); b.arc(cx, cy + 2, 4, Math.PI, 0); b.fill(); b.fillRect(cx - 5, cy + 2, 10, 2); b.fillRect(cx - 1, cy - 4, 2, 2);
-        break;
-      case 'trash':
-        b.fillStyle = '#5a6a5a'; b.fillRect(x + 5, y + 3, T - 10, T - 9);
-        b.fillStyle = '#7a8a7a'; b.fillRect(x + 4, y + 2, T - 8, 3);
-        b.fillStyle = '#4a5a4a'; b.fillRect(x + 8, y + 7, 1, 8); b.fillRect(x + 12, y + 7, 1, 8); b.fillRect(x + 16, y + 7, 1, 8);
-        break;
-    }
-  }
-
-  function bar(x, y, w, k, col) { g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(x - 1, y - 1, w + 2, 4); g.fillStyle = col; g.fillRect(x, y, Math.round(w * Math.max(0, Math.min(1, k))), 2); }
+  let bg = null, scn = null, bgStage = -1;
+  const dark = document.createElement('canvas'); dark.width = VW * LS; dark.height = VH * LS; const dg = dark.getContext('2d');
+  const begin = () => { g.setTransform(SS, 0, 0, SS, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; };
+  const add = f => { g.save(); g.globalCompositeOperation = 'lighter'; f(); g.restore(); };
+  function label(t, x, y, size, col, font = FONT, line = 'rgba(44,14,8,0.95)') { g.font = `bold ${size}px ${font}`; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = line; g.lineWidth = size * 0.32; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }
+  function buildBg(s) { bg = bakeKitchen(s); drawWall(bg.g, s.stage); scn = bakeScene(s.stage); bgStage = s.stage + ':' + s.seedTag; }
+  // 進みの棒
+  function bar(x, y, w, k, col) { k = Math.max(0, Math.min(1, k)); rr(g, x - 0.8, y - 0.8, w + 1.6, 4, 1.8); g.fillStyle = 'rgba(30,12,10,0.92)'; g.fill(); if (k > 0.02) { rr(g, x, y, w * k, 2.4, 1.1); body(g, col, y, y + 2.4, { hi: 0.5, lo: 0.2, lw: 0 }); } }
 
   function events(s) {
     for (const e of s.fx) {
@@ -179,393 +57,116 @@ export function createRenderer(canvas) {
         }
       }
       else if (e.t === 'leave') { const gst = guests.get(e.n); if (gst) { gst.state = 'angry'; gst.t = 0; } }
-      else if (e.t === 'fire') { for (let i = 0; i < 14; i++) steam.push({ x: OX + e.c * T + 4 + Math.random() * 16, y: OY + e.r * T + 6, vy: -0.5 - Math.random() * 0.5, life: 50 + Math.random() * 30, col: '40,36,36' }); }
+      else if (e.t === 'fire') { for (let i = 0; i < 14; i++) steam.push({ big: 1, x: OX + e.c * T + 4 + Math.random() * 16, y: OY + e.r * T + 6, vy: -0.5 - Math.random() * 0.5, life: 50 + Math.random() * 30, col: '40,36,36' }); }
       else if (e.t === 'pat') { for (let i = 0; i < 6; i++) steam.push({ x: OX + e.c * T + 6 + Math.random() * 12, y: OY + e.r * T + 4, vy: -0.6 - Math.random() * 0.3, life: 26, col: '120,110,100' }); }
       else if (e.t === 'smoke') for (let i = 0; i < 10; i++) steam.push({ x: OX + e.c * T + 8 + Math.random() * 8, y: OY + e.r * T + 6, vy: -0.3 - Math.random() * 0.4, life: 60 + Math.random() * 30, col: '60,56,56' });
     }
   }
 
+
   function draw(s) {
-    events(s);
-    if (bgStage !== s.stage + ':' + s.seedTag) buildBg(s);
-    const f = s.f;
-    g.save();
-    if (shakeT > 0) { g.translate(Math.round((Math.random() - 0.5) * shakeT * 0.6), Math.round((Math.random() - 0.5) * shakeT * 0.6)); shakeT--; }
-    g.drawImage(bg, 0, 0);
-    ambienceBack(s);
+    events(s); begin(); if (bgStage !== s.stage + ':' + s.seedTag) buildBg(s);
+    const f = s.f, K = LOOK[s.stage % LOOK.length]; g.save();
+    if (shakeT > 0) { g.translate((Math.random() - 0.5) * shakeT * 0.6, (Math.random() - 0.5) * shakeT * 0.6); shakeT--; }
+    g.drawImage(bg.c, 0, 0, VW, VH); g.drawImage(scn.c, 0, 0, VW, VH); ambienceBack(s);
     // 回る台: 流れる板の継ぎ目と矢印。角は前のマスの向きで入って、自分の向きで出る
     const beltAt = (i, k) => { const n = s.belts.length, t = s.belts[i], q = s.belts[(i + n - 1) % n], d = k < 0.5 ? q.dir : t.dir, u = (k - 0.5) * T; return { x: OX + t.c * T + 12 + d[0] * u, y: OY + t.r * T + 12 + d[1] * u, d }; };
     const bph = (f % BELT_T) / BELT_T;
-    s.belts.forEach((t, i) => {
-      const q = beltAt(i, bph), c = q.x, y = q.y; g.save(); g.translate(Math.round(c), Math.round(y)); g.rotate(Math.atan2(q.d[1], q.d[0]));
-      g.fillStyle = '#4d5964'; g.fillRect(-10, -8, 20, 16); g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(-10, -8, 20, 1); g.fillStyle = 'rgba(255,224,130,0.55)'; for (let k = 0; k < 4; k++) g.fillRect(-2 + (k < 2 ? k : 3 - k) * 2, -4 + k * 2, 2, 2);
-      g.restore();
-    });
+    s.belts.forEach((t, i) => { const q = beltAt(i, bph); g.save(); g.translate(q.x, q.y); g.rotate(Math.atan2(q.d[1], q.d[0])); rr(g, -11, -8.6, 22, 17.2, 1.4); body(g, '#66788a', -8.6, 8.6, { hi: 0.36, lo: 0.4, lw: 0.6 }); poly(g, [-1.6, -4, 3, 0, -1.6, 4, -0.2, 0]); g.fillStyle = 'rgba(255,216,110,0.85)'; g.fill(); g.restore(); });
     // 設備の中身
     for (const t of s.tiles) {
-      if (t.kind === 'floor') continue;
-      const x = OX + t.c * T, y = OY + t.r * T, cx = x + 12, cy = y + 9;
-      if (t.fire) { // 火事の炎（ゆらぐ三角を重ねる）と、残りの叩く回数
-        const gl = g.createRadialGradient(cx, cy, 2, cx, cy, 26); gl.addColorStop(0, 'rgba(255,150,50,0.45)'); gl.addColorStop(1, 'rgba(255,150,50,0)'); g.fillStyle = gl; g.fillRect(cx - 26, cy - 26, 52, 52);
-        for (let i = 0; i < 5; i++) {
-          const ph = f * 0.25 + i * 1.3 + t.c, hgt = 10 + Math.sin(ph) * 3 + (i % 2) * 3, bx = x + 3 + i * 4.5;
-          g.fillStyle = i % 2 ? '#ffb030' : '#e8501e'; g.beginPath(); g.moveTo(bx - 3, cy + 6); g.quadraticCurveTo(bx + Math.sin(ph * 1.3) * 2, cy + 6 - hgt * 0.6, bx + Math.sin(ph) * 1.5, cy + 6 - hgt); g.quadraticCurveTo(bx + 2, cy + 1, bx + 3, cy + 6); g.fill();
-        }
-        g.fillStyle = '#fff0a0'; for (let i = 0; i < 3; i++) g.fillRect(x + 7 + i * 5, cy + 2 - ((f + i * 5) % 6), 2, 3);
-        if (f % 5 === 0) steam.push({ x: cx - 6 + Math.random() * 12, y: cy - 10, vy: -0.6, life: 50, col: '40,36,36' });
-        for (let i = 0; i < t.fire.hp; i++) { g.fillStyle = '#fff'; g.fillRect(x + 4 + i * 5, y - 5, 3, 3); g.fillStyle = '#e8501e'; g.fillRect(x + 5 + i * 5, y - 4, 1, 1); }
-        continue;
-      }
-      if (t.item) {
-        if (t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry') {
-          const it = t.item;
-          if (it.st !== 'burn') { flames(cx, cy, f + t.c * 7); if (t.high) flames(cx, cy, f * 2 + t.c * 7 + 5, true); }
-          if (t.kind === 'pot') { g.fillStyle = '#8a8a92'; g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill(); g.fillStyle = it.st === 'burn' ? '#3a2a20' : it.k === 'tofu' ? (it.st === 'soup' ? '#b07840' : '#c8a878') : it.k === 'daikon' ? (it.st === 'cook' ? '#c89a58' : '#d8c8a8') : it.k === 'soba' ? (it.st === 'cook' ? '#8a7860' : '#a89a80') : '#e8e4d8'; g.beginPath(); g.arc(cx, cy, 4.5, 0, 7); g.fill(); if (it.k === 'tofu') { g.fillStyle = '#f8f4ea'; g.fillRect(cx - 2, cy - 1, 2, 2); g.fillRect(cx + 1, cy, 2, 2); } }
-          else if (t.kind === 'fry') { g.fillStyle = it.st === 'burn' ? '#5a3a1a' : '#d8a030'; g.fillRect(x + 4, y + 4, T - 8, T - 12); for (let i = 0; i < 4; i++) { const ph = (f * 0.25 + i * 1.7 + t.c) % 6; g.fillStyle = 'rgba(255,240,180,0.85)'; g.fillRect(x + 6 + ((i * 5 + t.r * 3) % 12), y + 5 + Math.floor(ph), 1, 1); } drawItem(g, it, cx, cy, 0.9); }
-          else { g.fillStyle = '#2a2a2e'; g.beginPath(); g.arc(cx, cy, 6.5, 0, 7); g.fill(); g.fillRect(cx + 5, cy - 1, 6, 2); drawItem(g, it, cx, cy, 0.85); }
-          // 湯気・煙
-          if (it.st !== 'burn' && f % 14 === 0) steam.push({ x: cx - 3 + Math.random() * 6, y: cy - 4, vy: -0.4, life: 40, col: '255,255,255' });
-          if (it.st === 'burn' && f % 6 === 0) steam.push({ x: cx - 3 + Math.random() * 6, y: cy - 4, vy: -0.5, life: 60, col: '50,46,46' });
-          // 進み
-          const cooked = it.st === 'cook' || it.st === 'soup';
-          if (cooked && t.t < ZEP_T) { // 絶品の頃合い: 金の輪がまたたき、きらめく
-            const k = 1 - t.t / ZEP_T; g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,220,110,' + (0.35 + 0.35 * k * ((f >> 2) & 1)).toFixed(3) + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, 10, 0, 6.283); g.stroke(); g.restore();
-            if (f % 6 === 0) pops.push({ x: cx - 6 + Math.random() * 12, y: cy - 8 + Math.random() * 6, life: 14, gold: true });
-          }
-          if (it.st !== 'burn') {
-            if (!cooked) bar(x + 3, y + 1, T - 6, t.t / (COOK[t.kind] * (ING[it.k].cookK || 1)), '#70d060');
-            else if (t.t > BURN[t.kind] * 0.45) { if ((f >> 3) & 1) bar(x + 3, y + 1, T - 6, 1 - t.t / BURN[t.kind], '#ff5040'); g.fillStyle = (f >> 3) & 1 ? '#ff5040' : '#ffd040'; g.fillRect(x + T - 6, y + 2, 3, 6); g.fillRect(x + T - 6, y + 9, 3, 2); }
-            else { g.fillStyle = '#ffffff'; g.fillRect(x + T - 6, y + 2, 3, 3); }
-          }
-        } else if (t.kind === 'sink') {
-          const it = t.item, cold = it.st === 'cold';
-          if (!cold) { g.fillStyle = 'rgba(190,225,255,0.8)'; for (let i = 0; i < 3; i++) g.fillRect(x + 14, y + 4 + ((f + i * 3) % 8), 1, 2); if (f % 5 === 0) chips.push({ x: cx - 4 + Math.random() * 8, y: cy + 2, vx: (Math.random() - 0.5) * 1.2, vy: -0.8 - Math.random() * 0.6, life: 12, col: 'rgba(200,230,255,0.9)' }); }
-          drawItem(g, it, cx, cy + 1, 0.95);
-          if (!cold) bar(x + 3, y + 1, T - 6, t.t / RINSE_T, '#7ac8ff');
-          else if ((f >> 4) & 1) { g.fillStyle = 'rgba(220,240,255,0.9)'; g.fillRect(x + 4, y + 3, 1, 1); g.fillRect(x + 18, y + 6, 1, 1); g.fillRect(x + 7, y + 12, 1, 1); }
-        } else if (t.kind === 'belt') { const q = beltAt(s.belts.indexOf(t), bph); drawItem(g, t.item, q.x, q.y - 1, 1); }
-        else drawItem(g, t.item, cx, cy, 1);
-        if (t.kind === 'board' && t.item.st === 'raw' && t.t > 0) bar(x + 3, y + 1, T - 6, t.t / CHOP_TIME, '#60b0ff');
-      }
+      if (t.kind === 'floor') continue; const x = OX + t.c * T, y = OY + t.r * T, cx = x + 12, cy = y + 7, heat = t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry';
+      if (t.fire) { fire(cx, cy + 5, f + t.c * 9); if (f % 5 === 0) steam.push({ big: 1, x: cx - 6 + Math.random() * 12, y: cy - 12, vy: -0.6, life: 60, col: '40,36,36' }); for (let i = 0; i < t.fire.hp; i++) ball(g, x + 5 + i * 5, y - 7, 1.9, '#ff7a3c', { hi: 0.7, lw: 0.6 }); continue; }
+      if (!t.item) { if (t.kind === 'board') knife(g, x + 18.4, y + 7, 0.24); continue; }
+      const it = t.item;
+      if (heat) {
+        const cooked = it.st === 'cook' || it.st === 'soup'; if (it.st !== 'burn') flames(t.kind === 'pan' ? cx - 0.4 : cx, y + (t.kind === 'fry' ? 11.4 : 12), f + t.c * 7, t.high, t.kind === 'fry' ? 7 : 8);
+        if (t.kind === 'pot') potFill(x, y, it, f, t); else if (t.kind === 'fry') fryFill(x, y, it, f, t); else { g.save(); g.translate(x + 11.6, y + 6.2 + (it.st === 'raw' ? Math.sin(f * 0.6) * 0.25 : 0)); g.scale(1, 0.86); drawItem(g, it, 0, 0, 0.92); g.restore(); if (it.st !== 'burn') for (let i = 0; i < 4; i++) { const k = ((f * 0.05 + i * 0.27 + t.c) % 1); oval(g, x + 5 + h2(i, (f * 0.05 + i * 0.27 + t.c) | 0) * 13, y + 10 - k * 5, 0.55 * (1 - k) + 0.2); g.fillStyle = `rgba(255,226,130,${1 - k})`; g.fill(); } }
+        if (it.st !== 'burn' && f % 12 === 0) steam.push({ x: cx - 4 + Math.random() * 8, y: cy - 5, vy: -0.4, life: 46, col: '255,255,255' });
+        if (it.st === 'burn' && f % 6 === 0) steam.push({ big: 1, x: cx - 3 + Math.random() * 6, y: cy - 4, vy: -0.5, life: 60, col: '50,46,46' });
+        if (cooked && t.t < ZEP_T) { const k = 1 - t.t / ZEP_T; add(() => { glow(g, cx, cy, 19, '#ffd050', 0.42 + 0.3 * k * ((f >> 2) & 1)); g.beginPath(); g.ellipse(cx, cy, 11.4 + Math.sin(f * 0.3) * 0.6, 8.6 + Math.sin(f * 0.3) * 0.5, 0, 0, 6.283); stroke(g, `rgba(255,224,120,${0.6 + 0.4 * k})`, 1.4); }); if (f % 6 === 0) pops.push({ x: cx - 7 + Math.random() * 14, y: cy - 9 + Math.random() * 8, life: 18, gold: true }); }
+        if (it.st !== 'burn') { if (!cooked) bar(x + 3, y - 4.4, T - 6, t.t / (COOK[t.kind] * (ING[it.k].cookK || 1)), '#6cdc54'); else if (t.t > BURN[t.kind] * 0.45) { const on = (f >> 3) & 1; bar(x + 3, y - 4.4, T - 6, 1 - t.t / BURN[t.kind], on ? '#ff4830' : '#ffb030'); g.save(); g.translate(x + T - 3.4, y - 7); g.scale(on ? 1.15 : 1, on ? 1.15 : 1); ball(g, 0, 0, 4.4, on ? '#ff4830' : '#ffc040', { hi: 0.5, lw: 0.8 }); g.font = `bold 7px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('!', 0, 2.5); g.restore(); } else { ball(g, x + T - 4, y - 2.6, 3.4, '#58c84c', { hi: 0.5, lw: 0.7 }); L(g, '#ffffff', 1.1, x + T - 5.6, y - 2.6, x + T - 4.4, y - 1.3, x + T - 2.3, y - 4); } }
+      } else if (t.kind === 'sink') { const cold = it.st === 'cold'; drawItem(g, it, cx, cy + 1.4, 0.88); if (!cold) { for (const [w, c] of [[2.4, 'rgba(120,200,240,0.65)'], [1.1, 'rgba(240,252,255,0.95)']]) L(g, c, w, x + 16, y - 2.4, x + 15.6 + Math.sin(f * 0.8) * 0.3, y + 6); if (f % 5 === 0) chips.push({ x: cx + 2 + Math.random() * 4, y: cy, vx: (Math.random() - 0.5) * 1.2, vy: -0.8 - Math.random() * 0.6, life: 12, col: 'rgba(210,240,255,0.95)' }); bar(x + 3, y - 4.4, T - 6, t.t / RINSE_T, '#5cc0ff'); } else if ((f >> 4) & 1) add(() => { for (const [a, b] of [[5, 3], [18, 6], [8, 12]]) glow(g, x + a, y + b, 4, '#d8f4ff', 1); }); }
+      else if (t.kind === 'belt') { const q = beltAt(s.belts.indexOf(t), bph); drawItem(g, it, q.x, q.y - 2, 1); }
+      else { drawItem(g, it, cx, cy + (t.kind === 'board' ? 0 : 0.6), 1.04); if (t.kind === 'board') { if (!(s.p.chopping && facing(s) === t)) knife(g, x + 20.4, y + 7, 0.24); if (it.st === 'raw' && t.t > 0) bar(x + 3, y - 4.4, T - 6, t.t / CHOP_TIME, '#5cb0ff'); } }
     }
-    // 強火のこんろには小さな赤い札「強」
-    for (const t of s.tiles) if (t.high && !t.fire && (t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry')) {
-      const x = OX + t.c * T, y = OY + t.r * T;
-      g.fillStyle = '#c8301c'; g.fillRect(x + 1, y + T - 9, 9, 8); g.fillStyle = '#fff4e0'; g.font = 'bold 7px "BIZ UDPGothic", sans-serif'; g.textAlign = 'center'; g.fillText('強', x + 5.5, y + T - 2.5);
-    }
-    // 向いている台
+    for (const t of s.tiles) if (t.high && !t.fire && (t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry')) { const x = OX + t.c * T, y = OY + t.r * T; rr(g, x - 0.4, y + T - 12, 9.4, 9.4, 1.6); body(g, '#dc3420', y + T - 12, y + T - 2, { hi: 0.4, lw: 0.8 }); g.font = `bold 7px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#fff6e0'; g.fillText('強', x + 4.3, y + T - 4.8); }
+    // 向いている台: 角のかぎ
     const ft = s.over ? null : facing(s);
-    if (ft) { g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1; g.strokeRect(OX + ft.c * T + 0.5, OY + ft.r * T + 0.5, T - 1, T - 1); }
-    // のら猫
-    if (s.cat) {
-      const k = s.cat, x = Math.round(OX + k.x), y = Math.round(OY + k.y), fc = k.face || 1, run = k.mode === 'run', step = Math.floor(f / 6) % 2;
-      g.save(); if (run) g.globalAlpha = Math.max(0.15, 1 - k.t / 40);
-      g.fillStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.ellipse(x, y + 6, 8, 2.5, 0, 0, 6.28); g.fill();
-      g.fillStyle = '#e8a050'; g.fillRect(x - 6, y - 2, 11, 6); // 胴
-      g.fillStyle = '#c47a34'; g.fillRect(x - 4, y - 2, 2, 6); g.fillRect(x, y - 2, 2, 6);
-      g.fillStyle = '#e8a050'; g.fillRect(x - 6 + (step ? 1 : 0), y + 4, 2, 3); g.fillRect(x + 3 - (step ? 1 : 0), y + 4, 2, 3);
-      const hx = x + fc * 6; g.fillRect(hx - 3, y - 6, 7, 6); // 頭
-      g.fillRect(hx - 3, y - 8, 2, 2); g.fillRect(hx + 2, y - 8, 2, 2); // 耳
-      const tw = Math.sin(f * 0.15) * 2; g.fillStyle = '#c47a34'; g.fillRect(x - fc * 8 - 1, y - 5 + tw, 2, 6); // しっぽ
-      g.fillStyle = k.mode === 'eye' ? '#ffe040' : '#2a1a10'; g.fillRect(hx - 2 + (fc > 0 ? 1 : 0), y - 4, 1, 1); g.fillRect(hx + 1 + (fc > 0 ? 1 : 0), y - 4, 1, 1);
-      if (k.got) { g.fillStyle = '#f4f0e8'; g.fillRect(hx + fc * 3 - 1, y - 2, 4, 3); }
-      if (k.mode === 'eye') { const a = Math.min(1, k.t / 75); g.fillStyle = '#fff'; g.fillRect(x - 9, y - 16, 18, 3); g.fillStyle = '#ff6040'; g.fillRect(x - 9, y - 16, Math.round(18 * a), 3); g.fillStyle = '#ffe040'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.fillText('!', x, y - 18); }
-      g.restore();
-    }
-    // 料理人（勢いのあいだは足もとに金の光と、走ると残る火の粉）
-    if (s.ikioi > 0) {
-      const px = OX + s.p.x, py = OY + s.p.y, k = Math.min(1, s.ikioi / 60);
-      g.save(); g.globalCompositeOperation = 'lighter';
-      const gr = g.createRadialGradient(px, py + 6, 1, px, py + 6, 16); gr.addColorStop(0, 'rgba(255,190,80,' + (0.35 * k).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,190,80,0)');
-      g.fillStyle = gr; g.beginPath(); g.ellipse(px, py + 6, 16, 8, 0, 0, 6.283); g.fill(); g.restore();
-      if (s.f % 3 === 0) steam.push({ x: px - 4 + Math.random() * 8, y: py + 6, vy: -0.5, life: 22, col: '255,200,90' });
-    }
-    drawChef(s);
+    if (ft) { const x = OX + ft.c * T, y = OY + ft.r * T - 1.6, w = T, h = T - 3.6, p = Math.sin(f * 0.12) * 0.7 + 0.4; add(() => { g.fillStyle = 'rgba(255,240,190,0.13)'; rr(g, x, y, w, h, 2); g.fill(); }); for (const [lw, c] of [[2.8, 'rgba(70,24,10,0.9)'], [1.4, '#fff2b8']]) { g.beginPath(); for (const [a, b, sx, sy] of [[x - p, y - p, 1, 1], [x + w + p, y - p, -1, 1], [x - p, y + h + p, 1, -1], [x + w + p, y + h + p, -1, -1]]) { g.moveTo(a, b + sy * 5.4); g.lineTo(a, b); g.lineTo(a + sx * 5.4, b); } g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = c; g.lineWidth = lw; g.stroke(); } }
+    if (s.cat) { const k = s.cat, x = OX + k.x, y = OY + k.y; g.save(); if (k.mode === 'run') g.globalAlpha = Math.max(0.15, 1 - k.t / 40); drawCat(g, x, y, k, f); if (k.mode === 'eye') { bar(x - 9, y - 19, 18, k.t / 75, '#ff6040'); label('!', x, y - 21, 11, '#ffe040'); } g.restore(); }
+    if (s.ikioi > 0) { const px = OX + s.p.x, py = OY + s.p.y, k = Math.min(1, s.ikioi / 60); add(() => { glow(g, px, py + 5, 24, '#ffa830', 0.75 * k, 13); glow(g, px, py - 8, 18, '#ffc050', 0.3 * k); }); if (f % 3 === 0) steam.push({ hot: 1, x: px - 6 + Math.random() * 12, y: py + 6, vy: -0.6, life: 26, col: '255,200,90' }); }
+    chef(s);
     // 投げた材料: 弧を描いて飛ぶ（影は床に）
-    if (s.flying) for (const q of s.flying) {
-      const k = q.t / q.n, tx = (q.c + 0.5) * T, ty = (q.r + 0.5) * T;
-      const x = OX + q.x0 + (tx - q.x0) * k, y = OY + q.y0 + (ty - q.y0) * k, hgt = Math.sin(k * Math.PI) * (10 + q.n * 0.8);
-      g.fillStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.ellipse(x, y + 6, 5 * (1 - k * 0.3), 2, 0, 0, 6.28); g.fill();
-      g.save(); g.translate(x, y - hgt - 4); g.rotate(q.t * 0.35 * (s.p.fx || 1)); drawItem(g, q.it, 0, 0, 1); g.restore();
-    }
-    // 湯気
-    for (let i = steam.length - 1; i >= 0; i--) {
-      const p = steam[i]; p.y += p.vy; p.x += Math.sin((p.life + i) * 0.2) * 0.2; p.life--;
-      if (p.life <= 0) { steam.splice(i, 1); continue; }
-      g.fillStyle = `rgba(${p.col},${Math.min(0.5, p.life / 80)})`; g.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
-    }
-    for (let i = pops.length - 1; i >= 0; i--) {
-      const p = pops[i]; p.life--; if (p.life <= 0) { pops.splice(i, 1); continue; }
-      if (p.gold) { g.fillStyle = `rgba(255,230,120,${p.life / 14})`; g.fillRect(Math.round(p.x), Math.round(p.y - (14 - p.life) * 0.4), 2, 2); continue; }
-      g.strokeStyle = `rgba(255,240,150,${p.life / 30})`; g.beginPath(); g.arc(p.x, p.y + 5, 14 - p.life / 3, 0, 7); g.stroke();
-    }
-    for (let i = chips.length - 1; i >= 0; i--) {
-      const p = chips[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.vx *= 0.97; p.life--;
-      if (p.life <= 0) { chips.splice(i, 1); continue; }
-      g.fillStyle = p.col; g.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
-    }
-    if (chips.length > 300) chips.splice(0, chips.length - 300);
-    drawGuests(s);
-    ambienceFront(s);
-    g.restore();
-    for (let i = floats.length - 1; i >= 0; i--) {
-      const p = floats[i]; p.life--; if (p.life <= 0) { floats.splice(i, 1); continue; }
-      const k = Math.min(1, p.life / 20), rise = Math.min(14, (70 - p.life) * 0.6);
-      g.globalAlpha = k; g.font = (p.big ? 'bold 12px' : 'bold 9px') + ' sans-serif'; g.textAlign = 'center';
-      g.fillStyle = '#2a1408'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.fillText(p.text, p.x - 14 + dx, p.y - rise + dy);
-      g.fillStyle = p.col; g.fillText(p.text, p.x - 14, p.y - rise);
-      g.globalAlpha = 1;
-    }
+    if (s.flying) for (const q of s.flying) { const k = q.t / q.n, tx = (q.c + 0.5) * T, ty = (q.r + 0.5) * T, x = OX + q.x0 + (tx - q.x0) * k, y = OY + q.y0 + (ty - q.y0) * k, hgt = Math.sin(k * Math.PI) * (10 + q.n * 0.8); shadow(g, x, y + 6, 6 * (1 - k * 0.3), 2.2, 0.45); g.save(); g.translate(x, y - hgt - 4); g.rotate(q.t * 0.35 * (s.p.fx || 1)); drawItem(g, q.it, 0, 0, 1.05); g.restore(); }
+    particles(s); drawGuests(s); ambienceFront(s); g.restore();
+    for (let i = floats.length - 1; i >= 0; i--) { const p = floats[i]; p.life--; if (p.life <= 0) { floats.splice(i, 1); continue; } p.age = (p.age || 0) + 1; const z = p.age < 6 ? 0.5 + p.age * 0.13 : p.age < 11 ? 1.28 - (p.age - 6) * 0.056 : 1, rise = Math.min(14, (70 - p.life) * 0.6); g.save(); g.globalAlpha = Math.min(1, p.life / 20); g.translate(p.x - 14, p.y - rise); g.scale(z, z); label(p.text, 0, 0, p.big ? 13 : 9, p.col); g.restore(); }
     // お祝い: 花びらと帯
-    for (let i = confetti.length - 1; i >= 0; i--) {
-      const c = confetti[i]; c.x += c.vx + Math.sin((s.f + i * 13) * 0.05) * 0.3; c.y += c.vy; c.a += c.va; c.life--;
-      if (c.life <= 0 || c.y > VH + 10) { confetti.splice(i, 1); continue; }
-      g.fillStyle = c.col; g.globalAlpha = Math.min(1, c.life / 30);
-      g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.fillRect(-2, -1, 4, 2 + Math.abs(Math.sin(c.a)) * 1.5); g.restore();
-    }
-    g.globalAlpha = 1;
+    for (let i = confetti.length - 1; i >= 0; i--) { const c = confetti[i]; c.x += c.vx + Math.sin((f + i * 13) * 0.05) * 0.3; c.y += c.vy; c.a += c.va; c.life--; if (c.life <= 0 || c.y > VH + 10) { confetti.splice(i, 1); continue; } g.save(); g.globalAlpha = Math.min(1, c.life / 30); g.translate(c.x, c.y); g.rotate(c.a); g.scale(1, 0.4 + Math.abs(Math.sin(c.a * 2)) * 0.6); g.beginPath(); g.moveTo(0, 2.8); g.bezierCurveTo(-3.4, 0.4, -2, -3, 0, -1.7); g.bezierCurveTo(2, -3, 3.4, 0.4, 0, 2.8); g.fillStyle = c.col; g.fill(); g.restore(); }
     if (hanjo) {
-      const h = hanjo; h.t++;
-      if (h.t > 130) hanjo = null;
-      else {
-        const k = Math.min(1, h.t / 10), out = h.t > 105 ? (h.t - 105) / 25 : 0, y = 52;
-        g.globalAlpha = Math.max(0, 1 - out);
-        g.fillStyle = 'rgba(120,24,20,0.82)'; g.fillRect(VW / 2 - 90 * k, y - 16, 180 * k, 30);
-        g.fillStyle = '#ffd890'; g.fillRect(VW / 2 - 90 * k, y - 16, 180 * k, 2); g.fillRect(VW / 2 - 90 * k, y + 12, 180 * k, 2);
-        if (k >= 1) {
-          g.textAlign = 'center'; g.font = `bold ${h.lv >= 2 ? 18 : 16}px serif`;
-          g.fillStyle = '#2a0a04'; g.fillText(h.text, VW / 2 + 1, y + 5);
-          g.fillStyle = h.lv >= 2 ? '#ffe070' : '#fff4d8'; g.fillText(h.text, VW / 2, y + 4);
-          g.font = 'bold 8px sans-serif'; g.fillStyle = '#ffd890'; g.fillText(h.n + ' 連続', VW / 2 + 70, y + 8);
-          g.font = 'bold 8px sans-serif'; g.fillStyle = '#fff4d8'; g.fillText('勢い！ 足と包丁が速くなる', VW / 2, y + 26);
-        }
-        g.globalAlpha = 1;
+      const h = hanjo; h.t++; if (h.t > 130) hanjo = null; else {
+        const k = Math.min(1, h.t / 10), o = h.t > 105 ? (h.t - 105) / 25 : 0, y = 66, w = 218 * (1 - Math.pow(1 - k, 3)), cx = VW / 2; g.save(); g.globalAlpha = Math.max(0, 1 - o); glow(g, cx, y, 150, '#ffc040', 0.5, 40); for (const s0 of [-1, 1]) { poly(g, [cx + s0 * w / 2, y - 11, cx + s0 * (w / 2 + 15), y - 11, cx + s0 * (w / 2 + 9), y + 2, cx + s0 * (w / 2 + 15), y + 15, cx + s0 * w / 2, y + 15]); body(g, '#8c1c18', y - 11, y + 15, { lw: 0.9 }); } rr(g, cx - w / 2, y - 17, w, 34, 2); body(g, '#d03424', y - 17, y + 17, { hi: 0.3, lo: 0.36, lw: 1.2 }); for (const a of [-14, 13]) { g.fillStyle = '#ffd870'; g.fillRect(cx - w / 2 + 3, y + a, w - 6, 1); }
+        if (k >= 1) { const z = h.t < 18 ? 1 + (18 - h.t) * 0.06 : 1; g.save(); g.translate(cx - 14, y + 7.4); g.scale(z, z); label(h.text, 0, 0, h.lv >= 2 ? 21 : 19, h.lv >= 2 ? '#ffe270' : '#fff8e0', MIN, 'rgba(76,8,8,0.95)'); g.restore(); label(h.n + ' 連続', cx + 74, y + 5, 10.4, '#ffe9a8'); label('勢い！ 足と包丁が速くなる', cx, y + 29, 9.4, '#fff4d8'); } g.restore();
       }
     }
-    if (!vig) { vig = document.createElement('canvas'); vig.width = VW; vig.height = VH; const v = vig.getContext('2d'); const gr = v.createRadialGradient(VW / 2, VH / 2, 120, VW / 2, VH / 2, 300); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.45)'); v.fillStyle = gr; v.fillRect(0, 0, VW, VH); }
-    g.drawImage(vig, 0, 0);
+    if (!vig) vig = vignette(VW, VH, '#160608', 0.42); g.drawImage(vig.c, 0, 0, VW, VH); void K;
   }
-
-  function flames(cx, cy, f, high = false) {
-    for (let i = 0; i < 10; i++) {
-      const a = i / 10 * 6.283 + (high ? 0.31 : 0), fl = ((f * 3 + i * 37) % 11) / 11;
-      const r = (high ? 10 : 8) + fl * (high ? 2.5 : 1.5);
-      g.fillStyle = high ? (fl > 0.5 ? 'rgba(255,230,120,0.95)' : 'rgba(255,120,40,0.9)') : fl > 0.6 ? 'rgba(255,190,90,0.9)' : 'rgba(90,150,255,0.85)';
-      g.fillRect(Math.round(cx + Math.cos(a) * r) - 1, Math.round(cy + Math.sin(a) * r * 0.8) - 1, 2, 2);
-    }
+  // こんろの火: 鍋の下からのぞく青い炎（強火は橙）
+  function flames(cx, cy, f, high, r) { add(() => { glow(g, cx, cy, high ? 19 : 14, high ? '#ff8030' : '#4c90ff', high ? 0.75 : 0.5, high ? 11 : 8); for (let i = 0; i < 9; i++) { const a = (i / 8) * 2 - 1, h = (high ? 7.4 : 4.4) * (0.75 + 0.35 * Math.sin(f * 0.5 + i * 2.1)), x = cx + a * r, y = cy + Math.sqrt(1 - a * a) * 2.4; for (const [w, k, c] of high ? [[1.8, 1, 'rgba(255,100,30,0.95)'], [1, 0.65, 'rgba(255,226,120,1)']] : [[1.5, 1, 'rgba(60,130,255,0.95)'], [0.8, 0.6, 'rgba(210,240,255,1)']]) { g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * 0.7, y - h * k * 0.5, x + a * 1.4, y - h * k); g.quadraticCurveTo(x + w * 0.7, y - h * k * 0.5, x + w, y); g.closePath(); g.fillStyle = c; g.fill(); } } }); }
+  function potFill(x, y, it, f, t) { potBack(g, x, y); const c = it.st === 'burn' ? '#2c1c18' : it.k === 'rice' ? '#f8f4e6' : it.k === 'tofu' ? (it.st === 'soup' ? '#c07c38' : '#e4cfa0') : it.k === 'daikon' ? (it.st === 'cook' ? '#c88c44' : '#e0d0a4') : it.k === 'soba' ? '#b8a07c' : '#e8dcc0', cx = x + 12, cy = y + 5.4; g.save(); oval(g, cx, cy, 6.6, 3.6); g.clip(); g.fillStyle = c; g.fillRect(x, y, T, T); const q = g.createLinearGradient(0, cy - 4, 0, cy + 4); q.addColorStop(0, 'rgba(60,20,10,0.42)'); q.addColorStop(1, 'rgba(255,255,255,0.22)'); g.fillStyle = q; g.fillRect(x, y, T, T);
+    if (it.k === 'soba' && it.st !== 'burn') for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(cx - 6, cy - 2 + i); g.bezierCurveTo(cx - 2, cy - 4 + i, cx + 2, cy + 1 + i, cx + 6, cy - 2.6 + i); stroke(g, i % 2 ? '#8c7450' : '#dcc8a0', 0.7); } if (it.k === 'tofu' && it.st !== 'burn') for (const [a, b] of [[-3, 0], [1, -1.2], [2.6, 1.4], [-1, 2]]) { rr(g, cx + a - 1.1, cy + b - 0.9 + Math.sin(f * 0.1 + a) * 0.3, 2.3, 1.8, 0.3); body(g, '#fffdf2', cy + b - 1, cy + b + 1, { lw: 0.35 }); } if (it.k === 'daikon' && it.st !== 'burn') for (const [a, b] of [[-2.6, 0.2], [2.4, -0.4], [0.2, 1.8]]) { oval(g, cx + a, cy + b, 2.4, 1.5); body(g, it.st === 'cook' ? '#f0c478' : '#fffbe8', cy - 2, cy + 3, { lw: 0.45 }); } if (it.k === 'rice' && it.st !== 'burn') for (let i = 0; i < 20; i++) { oval(g, cx + (h2(i, 1) - 0.5) * 12, cy + (h2(i, 2) - 0.5) * 6, 0.6, 0.3, i); g.fillStyle = i % 2 ? '#fff' : 'rgba(190,176,140,0.8)'; g.fill(); }
+    if (it.st !== 'burn') for (let i = 0; i < 5; i++) { const k = ((f * 0.04 + i * 0.23 + t.c * 0.3) % 1); oval(g, cx + (h2(i, 9 + t.c) - 0.5) * 10, cy + (h2(i, 11) - 0.5) * 4.6, 0.4 + k * 1.1, 0.3 + k * 0.8); g.strokeStyle = `rgba(255,255,255,${0.9 * (1 - k)})`; g.lineWidth = 0.5; g.stroke(); } g.restore(); oval(g, cx, cy, 6.7, 3.7); stroke(g, 'rgba(30,20,30,0.6)', 0.5); }
+  function fryFill(x, y, it, f, t) { const cx = x + 12, cy = y + 6; if (it.st === 'burn') { g.fillStyle = 'rgba(60,26,8,0.75)'; rr(g, x + 4.6, y + 2, T - 9.2, T - 12.6, 1); g.fill(); } g.save(); rr(g, x + 4, y - 3, T - 8, T - 8.4, 1); g.clip(); drawItem(g, it, cx, cy + Math.sin(f * 0.25) * 0.4, 0.84); if (it.st !== 'burn') for (let i = 0; i < 12; i++) { const k = ((f * 0.05 + i * 0.17 + t.c * 0.2) % 1); oval(g, x + 5.4 + h2(i, t.c) * 13.2, y + 3 + h2(i, 5) * 8, 0.4 + k * 0.9); g.fillStyle = `rgba(255,244,190,${0.95 * (1 - k)})`; g.fill(); } g.restore(); }
+  function fire(cx, y, f) { add(() => glow(g, cx, y - 6, 36, '#ff8020', 0.9)); oval(g, cx, y + 1, 9, 3); g.fillStyle = 'rgba(30,8,4,0.7)'; g.fill(); for (const [dx, w, h, p] of [[-5.6, 5.4, 15, 0], [5.4, 5.6, 16, 40], [0, 7.4, 23, 90], [-2.8, 4.6, 12, 150], [3.4, 4.4, 11, 200]]) flame(g, cx + dx, y + 2, w, h * (0.86 + 0.16 * Math.sin(f * 0.21 + p)), f + p); add(() => { for (let i = 0; i < 6; i++) { const k = (f * 0.022 + i * 0.17) % 1; glow(g, cx + (h2(i, 3) - 0.5) * 16 + Math.sin(f * 0.1 + i) * 2, y - 6 - k * 26, 1.8 * (1 - k) + 0.4, '#ffc050', 1 - k); } }); }
+  function chef(s) { const p = s.p, x = OX + p.x, y = OY + p.y, f = s.f; if (p.dash > 0) trail.push({ x, y, life: 10, fx: p.fx, fy: p.fy, w: p.walk }); for (let i = trail.length - 1; i >= 0; i--) { const q = trail[i]; if (--q.life <= 0) { trail.splice(i, 1); continue; } if (q.life % 3) continue; g.save(); g.globalAlpha = q.life / 26; drawChef(g, q.x, q.y, { fx: q.fx, fy: q.fy, walk: q.w, f, moving: true }); g.restore(); } const mv = p.walk !== chef.w; chef.w = p.walk; chef.m = mv ? 6 : Math.max(0, (chef.m || 0) - 1); const st = { fx: p.fx, fy: p.fy, walk: p.walk, f, hold: p.hold, chop: p.chopping, moving: chef.m > 0, dash: p.dash > 0 }; if (p.hold && p.fy < 0) drawItem(g, p.hold, x + p.fx * 7.6, y - 8.6, 1); drawChef(g, x, y, st); }
+  function particles(s) {
+    for (let i = steam.length - 1; i >= 0; i--) { const p = steam[i]; p.y += p.vy; p.x += Math.sin((p.life + i) * 0.2) * 0.2; if (!p.m) { p.m = p.life; p.v = (Math.random() * 4) | 0; } p.life--; if (p.life <= 0) { steam.splice(i, 1); continue; } const k = 1 - p.life / p.m; if (p.hot || p.col === '255,200,90') add(() => glow(g, p.x, p.y, 3.4 * (1 - k * 0.6), '#ffc050', 1 - k)); else puff(g, p.x, p.y, (p.big || p.col[0] !== '2' ? 6 : 4) + k * (p.big ? 12 : 8), 'rgb(' + p.col + ')', (p.col[0] === '2' ? 0.6 : 0.7) * Math.sin(Math.min(1, k * 3 + 0.2) * 1.57) * (1 - k), p.v); }
+    for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; p.life--; if (p.life <= 0) { pops.splice(i, 1); continue; } if (p.gold) { const a = p.life / 18, y = p.y - (18 - p.life) * 0.4, r = 3.2 * a; add(() => { glow(g, p.x, y, r * 2, '#ffd860', a); poly(g, [p.x, y - r, p.x + 0.5, y - 0.5, p.x + r, y, p.x + 0.5, y + 0.5, p.x, y + r, p.x - 0.5, y + 0.5, p.x - r, y, p.x - 0.5, y - 0.5]); g.fillStyle = '#fff'; g.fill(); }); continue; } const k = 1 - p.life / 30; add(() => { g.beginPath(); g.arc(p.x, p.y + 3, 4 + k * 13, 0, 6.283); g.strokeStyle = `rgba(255,236,150,${1 - k})`; g.lineWidth = 2.4 * (1 - k); g.stroke(); }); }
+    for (let i = chips.length - 1; i >= 0; i--) { const p = chips[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.vx *= 0.97; p.life--; if (p.life <= 0) { chips.splice(i, 1); continue; } if (!p.r) { p.r = 0.9 + Math.random() * 0.9; p.a = Math.random() * 6; } g.globalAlpha = Math.min(1, p.life / 10); g.save(); g.translate(p.x, p.y); g.rotate(p.a + p.life * 0.2); if (p.col.startsWith('rgba')) { oval(g, 0, 0, p.r); } else rr(g, -p.r, -p.r * 0.7, p.r * 2, p.r * 1.4, 0.4); g.fillStyle = p.col; g.fill(); g.restore(); g.globalAlpha = 1; }
+    if (chips.length > 300) chips.splice(0, chips.length - 300);
   }
-
   // 受け渡し口の外に並ぶお客さん
   function drawGuests(s) {
-    const serves = s.tiles.filter(t => t.kind === 'serve');
-    const baseY = serves.length ? OY + serves[0].r * T + 10 : OY + 40;
-    const alive = new Set();
-    s.orders.forEach((o, i) => {
-      alive.add(o.n);
-      let gst = guests.get(o.n);
-      if (!gst) { gst = { n: o.n, id: o.id, x: 458, y: VH + 20, state: 'wait', t: 0, o }; guests.set(o.n, gst); }
-      gst.o = o; gst.ty = baseY + i * 26;
-    });
-    for (const gst of [...guests.values()].sort((a, b) => a.y - b.y)) {
-      gst.t++;
-      if (gst.state === 'wait') {
-        if (!alive.has(gst.n)) { gst.state = 'happy'; gst.t = 0; }
-        gst.y += Math.max(-2.5, Math.min(2.5, gst.ty - gst.y));
-      } else if (gst.state === 'happy') { gst.x += 0.6; gst.y -= gst.t < 12 ? 1.5 - gst.t * 0.12 : 0; if (gst.t > 50) { guests.delete(gst.n); continue; } }
-      else { gst.y += 1.6; if (gst.t > 60) { guests.delete(gst.n); continue; } }
-      drawGuest(gst, s.f);
-      if (gst.carry) { // 受け取った料理を両手で持って帰る（湯気つき）
-        const a = Math.max(0, 1 - gst.t / 60), cx = gst.x + 7, cy = gst.y + 1;
-        g.globalAlpha = a; drawItem(g, gst.carry, cx, cy, 0.7);
-        if ((s.f + gst.n * 7) % 10 === 0 && a > 0.3) steam.push({ x: cx - 2 + Math.random() * 4, y: cy - 4, vy: -0.4, life: 26, col: '255,255,255' });
-        g.globalAlpha = 1;
-      }
+    const serves = s.tiles.filter(t => t.kind === 'serve'), baseY = serves.length ? OY + serves[0].r * T + 10 : OY + 40, alive = new Set();
+    s.orders.forEach((o, i) => { alive.add(o.n); let q = guests.get(o.n); if (!q) { q = { n: o.n, id: o.id, x: 461, y: VH + 20, state: 'wait', t: 0, o }; guests.set(o.n, q); } q.o = o; q.ty = baseY + i * 26; });
+    for (const q of [...guests.values()].sort((a, b) => a.y - b.y)) {
+      q.t++; if (q.state === 'wait') { if (!alive.has(q.n)) { q.state = 'happy'; q.t = 0; } q.y += Math.max(-2.5, Math.min(2.5, q.ty - q.y)); } else if (q.state === 'happy') { q.x += 0.6; q.y -= q.t < 12 ? 1.5 - q.t * 0.12 : 0; if (q.t > 50) { guests.delete(q.n); continue; } } else { q.y += 1.6; if (q.t > 60) { guests.delete(q.n); continue; } }
+      const r = q.o.left / q.o.max, mood = q.state === 'happy' ? 2 : q.state === 'angry' ? 0 : r > 0.5 ? 2 : r > 0.25 ? 1 : 0, a = q.state === 'wait' ? 1 : Math.max(0, 1 - q.t / 60); g.save(); g.globalAlpha = a; drawGuest(g, { x: q.x, y: q.y, n: q.n, kind: q.o.kind, vip: q.o.vip, state: q.state }, s.f, mood);
+      if (q.state === 'wait') { const rc = RECIPES[q.id]; drawBubble(g, q.x - 29.5, q.y - 13, 19.6, 17.4, 2.4, q.o.vip ? '#fff0b8' : mood === 0 ? '#ffe0d4' : '#fffdf2'); drawItem(g, { plate: true, parts: rc.parts }, q.x - 19.7, q.y - 4.6, 0.86); if (q.o.kind === 'okawari') { rr(g, q.x - 15, q.y + 1, 30, 8.4, 2.6); body(g, '#e0483c', q.y + 1, q.y + 9.4, { hi: 0.4, lw: 0.7 }); g.font = `bold 6.2px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('おかわり', q.x, q.y + 7.4); } }
+      else if (q.state === 'happy') { const hy = q.y - 18 - q.t * 0.25, z = 1 + Math.sin(q.t * 0.3) * 0.12; g.save(); g.translate(q.x, hy); g.scale(z, z); g.beginPath(); g.moveTo(0, 3.6); g.bezierCurveTo(-6, -0.6, -3, -5, 0, -2); g.bezierCurveTo(3, -5, 6, -0.6, 0, 3.6); body(g, '#ff5c84', -4, 4, { hi: 0.5, lw: 0.6 }); g.restore(); }
+      if (q.carry) { drawItem(g, q.carry, q.x, q.y + 2, 0.86); if ((s.f + q.n * 7) % 10 === 0 && a > 0.3) steam.push({ x: q.x - 2 + Math.random() * 4, y: q.y - 4, vy: -0.4, life: 26, col: '255,255,255' }); } g.restore();
     }
-    for (let i = flyers.length - 1; i >= 0; i--) {
-      const fl = flyers[i]; fl.t++;
-      const k = Math.min(1, fl.t / 16), tx = fl.gst.x + 7, ty = fl.gst.y + 1;
-      const x = fl.x0 + (tx - fl.x0) * k, y = fl.y0 + (ty - fl.y0) * k - Math.sin(k * Math.PI) * 16;
-      if (k >= 1 || !guests.has(fl.gst.n)) { fl.gst.carry = fl.item; flyers.splice(i, 1); continue; }
-      drawItem(g, fl.item, x, y, 0.75 + Math.sin(k * Math.PI) * 0.25);
-    }
+    for (let i = flyers.length - 1; i >= 0; i--) { const q = flyers[i]; q.t++; const k = Math.min(1, q.t / 16), tx = q.gst.x, ty = q.gst.y + 2, x = q.x0 + (tx - q.x0) * k, y = q.y0 + (ty - q.y0) * k - Math.sin(k * Math.PI) * 16; if (k >= 1 || !guests.has(q.gst.n)) { q.gst.carry = q.item; flyers.splice(i, 1); continue; } add(() => glow(g, x, y, 14, '#ffe080', 0.6)); drawItem(g, q.item, x, y, 0.9 + Math.sin(k * Math.PI) * 0.35); }
   }
-  const HAIR = ['#3a2a20', '#6a4a2a', '#2a2a30', '#a8a0a0', '#8a3a20'], CLOTH = ['#a84a4a', '#4a7aa8', '#5a9a5a', '#a88a3a', '#8a5aa8', '#4a8a8a'];
-  function drawGuest(gst, f) {
-    const x = Math.round(gst.x), y = Math.round(gst.y), h = gst.n * 2654435761 >>> 0;
-    const bob = gst.state === 'wait' ? 0 : (f >> 3) & 1;
-    const mood = gst.state === 'happy' ? 2 : gst.state === 'angry' ? 0 : gst.o.left / gst.o.max > 0.5 ? 2 : gst.o.left / gst.o.max > 0.25 ? 1 : 0;
-    g.globalAlpha = gst.state === 'wait' ? 1 : Math.max(0, 1 - gst.t / 60);
-    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x, y + 9, 6, 2.5, 0, 0, 7); g.fill();
-    const vip = gst.o && gst.o.vip, kid = gst.o && gst.o.kind === 'kid', grp = gst.o && gst.o.kind === 'group', tsuu = gst.o && gst.o.kind === 'tsuu';
-    if (kid) { g.save(); g.translate(x, y + 9); g.scale(0.75, 0.75); g.translate(-x, -(y + 9)); }
-    if (vip && gst.state === 'wait') { const k = 0.25 + 0.15 * Math.sin(f * 0.15); g.fillStyle = `rgba(255,210,80,${k})`; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); }
-    g.fillStyle = vip ? '#d8a030' : kid ? '#e8c040' : grp ? '#3a5a8a' : tsuu ? '#3a2e4a' : CLOTH[h % CLOTH.length]; g.fillRect(x - 5, y - 1 + bob, 10, 10);
-    if (grp) { g.fillStyle = '#e8e8f0'; g.fillRect(x - 1, y - 1 + bob, 2, 6); }
-    if (vip) { g.fillStyle = '#8a2a2a'; g.fillRect(x - 5, y + 3 + bob, 10, 2); }
-    if (gst.o && gst.o.kind === 'okawari' && gst.state === 'wait') { g.fillStyle = '#fff'; g.fillRect(x - 15, y - 22 + bob, 30, 10); g.fillRect(x - 2, y - 12 + bob, 3, 2); g.fillStyle = '#c8483a'; g.font = 'bold 7px sans-serif'; g.textAlign = 'center'; g.fillText('おかわり', x, y - 14 + bob); }
-    g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(x, y - 5 + bob, 5, 0, 7); g.fill();
-    g.fillStyle = HAIR[(h >> 4) % HAIR.length]; g.fillRect(x - 5, y - 10 + bob, 10, 3); g.fillRect(x + 3, y - 8 + bob, 2, 3);
-    if (vip) { g.fillStyle = '#3a2a20'; g.fillRect(x - 7, y - 11 + bob, 14, 2); g.fillRect(x - 4, y - 14 + bob, 8, 3); }
-    if (kid) { g.fillStyle = '#e84a3a'; g.fillRect(x - 5, y - 11 + bob, 10, 2); g.fillRect(x - 6, y - 10 + bob, 3, 1); }
-    if (tsuu) { g.fillStyle = '#c8c0d8'; g.fillRect(x - 5, y - 11 + bob, 10, 2); g.fillStyle = '#1a1420'; g.fillRect(x - 4, y - 7 + bob, 3, 1); g.fillRect(x, y - 7 + bob, 3, 1); g.fillRect(x - 1, y - 7 + bob, 1, 1); g.fillStyle = '#d8c070'; g.fillRect(x - 1, y + 1 + bob, 2, 2);
-      if (gst.state === 'wait' && (f >> 5) % 3 === 0) { g.fillStyle = '#e8d0ff'; g.font = 'bold 7px sans-serif'; g.textAlign = 'center'; g.fillText('…', x + 9, y - 12 + bob); g.textAlign = 'left'; } }
-    g.fillStyle = '#3a2a20'; g.fillRect(x - 3, y - 6 + bob, 1, 1); g.fillRect(x - 1, y - 6 + bob, 1, 1);
-    if (mood === 2) { g.fillRect(x - 3, y - 3 + bob, 3, 1); }
-    else if (mood === 1) { g.fillRect(x - 3, y - 3 + bob, 2, 1); }
-    else { g.fillRect(x - 3, y - 3 + bob, 3, 1); g.fillRect(x - 4, y - 2 + bob, 1, 1); g.fillStyle = '#e83a2a'; g.fillRect(x + 4, y - 12 + bob, 3, 1); g.fillRect(x + 5, y - 13 + bob, 1, 3); }
-    if (kid) g.restore();
-    if (gst.state === 'wait') { // 頼んだ料理の吹き出し
-      g.fillStyle = 'rgba(255,250,235,0.92)'; g.fillRect(x - 25, y - 14, 15, 13); g.fillRect(x - 11, y - 9, 2, 2);
-      const rc = RECIPES[gst.id]; const [k, st] = rc.parts[rc.parts.length - 1].split(':');
-      drawItem(g, rc.parts.length > 1 ? { plate: true, parts: rc.parts } : { k, st }, x - 17.5, y - 7, 0.7);
-    } else if (gst.state === 'happy') { g.fillStyle = '#ff7a9a'; g.fillRect(x - 1, y - 16 - gst.t * 0.2, 2, 2); g.fillRect(x + 1, y - 16 - gst.t * 0.2, 2, 2); g.fillRect(x, y - 15 - gst.t * 0.2, 2, 2); }
-    g.globalAlpha = 1;
-  }
-
-  // 店ごとの空気（後ろ）
+  // 店ごとの空気（後ろ）: 左の景色の動くところ
   function ambienceBack(s) {
-    const f = s.f;
-    if (s.stage === 0) { // 朝の屋台: 左の外に朝焼けの空、店が進むほど昇る朝日、地面で跳ねるすずめ
-      const k = Math.min(1, f / (STAGES[0].time * 60));
-      const sky = g.createLinearGradient(0, 0, 0, VH * 0.75); sky.addColorStop(0, `rgb(${120 + k * 60},${150 + k * 50},${200 + k * 30})`); sky.addColorStop(1, `rgb(255,${190 + k * 40},${140 + k * 60})`);
-      g.fillStyle = sky; g.fillRect(0, 0, 46, VH * 0.75);
-      const sy = VH * (0.62 - 0.4 * k); const gl = g.createRadialGradient(23, sy, 3, 23, sy, 34); gl.addColorStop(0, 'rgba(255,240,190,0.9)'); gl.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = gl; g.fillRect(0, sy - 34, 46, 68);
-      g.fillStyle = '#fff2c8'; g.beginPath(); g.arc(23, sy, 7, 0, 7); g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.75)'; for (let i = 0; i < 3; i++) { const cx = ((i * 37 + f * 0.05) % 70) - 12, cy = 20 + i * 26; g.fillRect(Math.round(cx), cy, 14, 2); g.fillRect(Math.round(cx) + 3, cy - 2, 7, 2); }
-      g.fillStyle = '#7a8a5a'; g.fillRect(0, VH * 0.75, 46, VH * 0.25); g.fillStyle = '#8a9a64'; for (let x = 0; x < 46; x += 5) g.fillRect(x, VH * 0.75 - 2 + (x % 3), 2, 3);
-      for (let i = 0; i < 2; i++) { // すずめ: ちょんちょん跳ねてはついばむ
-        const ph = (f + i * 97) % 180, hop = ph < 40 ? Math.abs(Math.sin(ph * 0.24)) * 4 : 0, x = 10 + i * 20 + (ph < 40 ? ph * 0.15 : 6) * (i ? -1 : 1), y = VH * 0.75 + 12 + i * 10 - hop, peck = ph > 60 && ph % 30 < 8;
-        g.fillStyle = '#8a5a34'; g.beginPath(); g.ellipse(x, y, 3.2, 2.4, 0, 0, 7); g.fill(); g.fillStyle = '#5a3a20'; g.beginPath(); g.arc(x + (i ? -2.6 : 2.6), y - 1.5 + (peck ? 1.5 : 0), 1.7, 0, 7); g.fill();
-        g.fillStyle = '#e8d8c0'; g.fillRect(x - 1, y, 2, 1); g.fillStyle = '#1a1008'; g.fillRect(x + (i ? -4 : 3.5), y - 1.2 + (peck ? 1.5 : 0), 1, 1);
-      }
-    }
-    if (s.stage === 4) { // 祭りの夜: 左の外の夜空に花火。打ち上げ→ひらく→しだれて消える
-      g.fillStyle = '#141830'; g.fillRect(0, 0, 46, VH); g.fillStyle = 'rgba(255,255,255,0.6)'; for (let i = 0; i < 8; i++) g.fillRect((i * 17) % 44, (i * 29) % 120, 1, 1);
-      if (f % 75 === 0 || f % 75 === 31) fw.push({ x: 8 + Math.random() * 30, y: VH, ty: 70 + Math.random() * 80, t: 0, col: ['#ff6a5a', '#ffd040', '#7ae8ff', '#c890ff', '#9aff8a'][Math.floor(Math.random() * 5)], parts: null });
-      g.save(); g.beginPath(); g.rect(0, 0, 46, VH); g.clip();
-      for (let i = fw.length - 1; i >= 0; i--) {
-        const w = fw[i]; w.t++;
-        if (!w.parts) { w.y -= 3.2; g.fillStyle = '#ffe8b0'; g.fillRect(Math.round(w.x), Math.round(w.y), 1, 3); if (w.y <= w.ty) { w.parts = []; const n = 26; for (let j = 0; j < n; j++) { const a = j / n * 6.28; w.parts.push({ x: w.x, y: w.y, vx: Math.cos(a) * 1.5, vy: Math.sin(a) * 1.5 }); } w.t = 0; } continue; }
-        if (w.t < 6) { const gl = g.createRadialGradient(w.x, w.y, 1, w.x, w.y, 26); gl.addColorStop(0, 'rgba(255,240,200,0.35)'); gl.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gl; g.fillRect(w.x - 26, w.y - 26, 52, 52); }
-        const a = Math.max(0, 1 - w.t / 60); if (a <= 0) { fw.splice(i, 1); continue; }
-        g.globalAlpha = a; g.fillStyle = w.col;
-        for (const q of w.parts) { q.x += q.vx; q.y += q.vy; q.vx *= 0.95; q.vy = q.vy * 0.95 + 0.04; const z = w.t < 24 ? 2 : 1; g.fillRect(Math.round(q.x), Math.round(q.y), z, z); if (w.t > 8) g.fillRect(Math.round(q.x - q.vx * 2), Math.round(q.y - q.vy * 2), 1, 1); }
-        g.globalAlpha = 1;
-      }
-      g.restore();
-    }
-    if (s.stage === 2) { // 雨: 左の外に雨
-      for (let i = 0; i < 2; i++) drops.push({ x: Math.random() * 44, y: -4, v: 4 + Math.random() * 2 });
-      g.fillStyle = 'rgba(170,200,230,0.55)';
-      for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x -= 0.5; if (d.y > VH) { drops.splice(i, 1); continue; } g.fillRect(Math.round(d.x), Math.round(d.y), 1, 4); }
-    }
-    if (s.stage === 5) { // 年越し: 左の外に雪
-      if (f % 3 === 0) drops.push({ x: Math.random() * 46, y: -4, v: 0.5 + Math.random() * 0.5, snow: true });
-      for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x += Math.sin((d.y + i) * 0.05) * 0.3; if (d.y > VH) { drops.splice(i, 1); continue; } g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(Math.round(d.x), Math.round(d.y), 2, 2); }
-    }
-    if (s.stage === 6) { // 花見: 左の外に花びら
-      if (f % 5 === 0) drops.push({ x: Math.random() * 46, y: -4, v: 0.4 + Math.random() * 0.4, petal: true, ph: Math.random() * 6 });
-      for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x += Math.sin(d.y * 0.04 + d.ph) * 0.5; if (d.y > VH) { drops.splice(i, 1); continue; } g.fillStyle = (i % 3) ? 'rgba(255,190,210,0.85)' : 'rgba(255,230,240,0.85)'; g.fillRect(Math.round(d.x), Math.round(d.y), 2, 1); g.fillRect(Math.round(d.x) + 1, Math.round(d.y) + 1, 1, 1); }
-    }
-    if (s.stage === 8) { // 海の家: 左の外に海と砂浜、パラソル
-      g.fillStyle = '#3a8ab8'; g.fillRect(0, 0, 46, VH * 0.55);
-      for (let i = 0; i < 6; i++) { const y = 12 + i * 22, sh = Math.sin(f * 0.04 + i) * 3; g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(4 + sh, y, 12, 1); g.fillRect(24 - sh, y + 10, 10, 1); }
-      g.fillStyle = '#e8d4a0'; g.fillRect(0, VH * 0.55, 46, VH * 0.45);
-      const wy = VH * 0.55 + Math.sin(f * 0.03) * 2; g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(0, wy - 1, 46, 2);
-      const px = 22, py = VH * 0.72; g.fillStyle = '#8a6a4a'; g.fillRect(px, py - 18, 1, 22);
-      g.fillStyle = '#e84a3a'; g.beginPath(); g.moveTo(px - 14, py - 14); g.quadraticCurveTo(px, py - 30, px + 14, py - 14); g.fill();
-      g.fillStyle = '#fff4e8'; g.beginPath(); g.moveTo(px - 5, py - 16); g.quadraticCurveTo(px, py - 29, px + 5, py - 16); g.fill();
-    }
-    if (s.stage === 10) { // 港: 左の外に海と灯台、かもめ、ゆれる小舟
-      const sk = g.createLinearGradient(0, 0, 0, VH * 0.5); sk.addColorStop(0, '#5a9ad0'); sk.addColorStop(1, '#cfe6f0'); g.fillStyle = sk; g.fillRect(0, 0, 46, VH * 0.5);
-      g.fillStyle = '#2e6a90'; g.fillRect(0, VH * 0.5, 46, VH * 0.5);
-      for (let i = 0; i < 9; i++) { const y = VH * 0.5 + 6 + i * 14, w = 8 + (i % 3) * 4, x = ((f * 0.12 * (i % 2 ? 1 : -1) + i * 17) % 60 + 60) % 60 - 12; g.fillStyle = 'rgba(200,235,255,0.35)'; g.fillRect(x, y, w, 1); }
-      g.fillStyle = '#5a6a5a'; g.fillRect(26, VH * 0.5 - 5, 20, 6); g.fillStyle = '#f4f4f0'; g.fillRect(33, VH * 0.5 - 37, 7, 32); g.fillStyle = '#d8483a'; g.fillRect(33, VH * 0.5 - 29, 7, 6); g.fillRect(33, VH * 0.5 - 15, 7, 6); g.fillStyle = '#3a4a5a'; g.fillRect(32, VH * 0.5 - 43, 9, 6); g.fillStyle = (f >> 5) % 3 ? '#ffe9a0' : '#fff8e0'; g.fillRect(34, VH * 0.5 - 42, 5, 4);
-      for (let i = 0; i < 3; i++) { const x = (f * (0.18 + i * 0.05) + i * 25) % 66 - 10, y = 26 + i * 19 + Math.sin(f * 0.03 + i * 2) * 5, u = Math.sin(f * 0.16 + i) * 2.5; g.strokeStyle = '#ffffff'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 5, y - u); g.quadraticCurveTo(x - 2, y - 2, x, y); g.quadraticCurveTo(x + 2, y - 2, x + 5, y - u); g.stroke(); }
-      const by = VH * 0.74 + Math.sin(f * 0.04) * 2; g.save(); g.translate(20, by); g.rotate(Math.sin(f * 0.035) * 0.06); g.fillStyle = '#7a4a2a'; g.beginPath(); g.moveTo(-15, 0); g.lineTo(15, 0); g.lineTo(10, 7); g.lineTo(-10, 7); g.fill(); g.fillStyle = '#c89a5a'; g.fillRect(-15, -1, 30, 2); g.fillStyle = '#5a3a22'; g.fillRect(-1, -20, 2, 20); g.fillStyle = '#e84a3a'; g.beginPath(); g.moveTo(1, -20); g.lineTo(12, -16); g.lineTo(1, -12); g.fill(); g.restore();
-    }
-    if (s.stage === 9) { // そば屋: 左の外に紅葉が舞う
-      if (f % 4 === 0) drops.push({ x: Math.random() * 46, y: -4, v: 0.35 + Math.random() * 0.35, ph: Math.random() * 6, col: ['#d8482a', '#e88a2a', '#e8b83a', '#b83a2a'][Math.floor(Math.random() * 4)] });
-      for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x += Math.sin(d.y * 0.05 + d.ph) * 0.6; if (d.y > VH) { drops.splice(i, 1); continue; } const w = Math.abs(Math.sin(d.y * 0.08 + d.ph)); g.fillStyle = d.col || '#d8482a'; g.fillRect(Math.round(d.x), Math.round(d.y), Math.max(1, Math.round(3 * w)), 2); g.fillRect(Math.round(d.x + 1.5 * w) , Math.round(d.y) - 1, 1, 1); }
-    }
-    if (s.stage === 7) { // おでん屋: 左の外に赤ちょうちんと雪
-      const x = 24 + Math.sin(f * 0.03) * 1.2, y = OY + 40;
-      const gr = g.createRadialGradient(x, y, 2, x, y, 30); gr.addColorStop(0, 'rgba(255,120,60,0.4)'); gr.addColorStop(1, 'rgba(255,120,60,0)');
-      g.fillStyle = gr; g.fillRect(x - 30, y - 30, 60, 60);
-      g.fillStyle = '#d83a22'; g.beginPath(); g.ellipse(x, y, 8, 11, 0, 0, 7); g.fill();
-      g.fillStyle = '#ff9a60'; g.fillRect(x - 7, y - 4, 14, 1); g.fillRect(x - 7, y + 4, 14, 1);
-      g.fillStyle = '#2a1a10'; g.fillRect(x - 3, y - 12, 6, 2); g.fillRect(x - 3, y + 10, 6, 2);
-      g.fillStyle = '#fff0d8'; g.font = 'bold 6px sans-serif'; g.textAlign = 'center'; g.fillText('お', x, y - 3); g.fillText('で', x, y + 3); g.fillText('ん', x, y + 9);
-      if (f % 4 === 0) drops.push({ x: Math.random() * 46, y: -4, v: 0.4 + Math.random() * 0.4 });
-      for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x += Math.sin((d.y + i) * 0.05) * 0.3; if (d.y > VH) { drops.splice(i, 1); continue; } g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(Math.round(d.x), Math.round(d.y), 2, 2); }
-    }
-    if (s.stage === 4) { // 祭り: 左右にちょうちん
-      for (let i = 0; i < 4; i++) {
-        const y = OY + 30 + i * 52, sw = Math.sin(f * 0.03 + i) * 1.5;
-        for (const x0 of [24]) {
-          const x = x0 + sw;
-          const gr = g.createRadialGradient(x, y, 2, x, y, 26); gr.addColorStop(0, 'rgba(255,150,70,0.35)'); gr.addColorStop(1, 'rgba(255,150,70,0)');
-          g.fillStyle = gr; g.fillRect(x - 26, y - 26, 52, 52);
-          g.fillStyle = '#e8502a'; g.beginPath(); g.ellipse(x, y, 7, 9, 0, 0, 7); g.fill();
-          g.fillStyle = '#ffb060'; g.fillRect(x - 6, y - 2, 12, 1); g.fillRect(x - 6, y + 2, 12, 1);
-          g.fillStyle = '#2a1a10'; g.fillRect(x - 3, y - 10, 6, 2); g.fillRect(x - 3, y + 8, 6, 2);
-        }
-      }
-    }
+    const f = s.f, st = s.stage; g.save(); g.beginPath(); g.rect(0, 0, OX - 3.4, VH); g.clip();
+    if (st === 0) { const k = Math.min(1, f / (STAGES[0].time * 60)), y = 168 - 90 * k; glow(g, 22, y, 40, '#fff0b0', 0.95); ball(g, 22, y, 7.4, '#fff4c4', { lo: 0.05, lw: 0 }); for (let i = 0; i < 2; i++) { const ph = (f + i * 97) % 180, hop = ph < 40 ? Math.abs(Math.sin(ph * 0.24)) * 4 : 0, x = 14 + i * 20 + (ph < 40 ? ph * 0.15 : 6) * (i ? -1 : 1), yy = 254 + i * 8 - hop, d = i ? -1 : 1, pk = ph > 60 && ph % 30 < 8 ? 1.7 : 0; g.save(); g.translate(x, yy); g.scale(d, 1); shadow(g, 0, 3.4 + hop, 4, 1.2, 0.4); poly(g, [-3, -0.6, -7, -1.8, -6.4, 0.6]); body(g, '#6a4024', -2, 1, { lw: 0.45 }); oval(g, 0, 0, 3.9, 2.9, -0.1); body(g, '#a86c3c', -3, 3, { hi: 0.4, lw: 0.6 }); oval(g, 0.8, 1.1, 2.4, 1.5); g.fillStyle = '#f8e8cc'; g.fill(); ball(g, 3, -2.2 + pk, 2.2, '#8c5028', { lw: 0.55 }); oval(g, 3.7, -1.4 + pk, 1, 0.8); g.fillStyle = '#fff4e0'; g.fill(); oval(g, 3.6, -2.6 + pk, 0.4); g.fillStyle = '#1c0c08'; g.fill(); poly(g, [5, -2.4 + pk, 6.6, -1.7 + pk, 5, -1.3 + pk]); g.fillStyle = '#e0a030'; g.fill(); g.restore(); } }
+    if (st === 1) for (let i = 0; i < 2; i++) { const x = ((f * 0.1 + i * 34) % 74) - 14; puff(g, x, 30 + i * 24, 18, '#ffffff', 0.8, i, 9); }
+    if (st === 2) { for (let i = 0; i < 2; i++) drops.push({ x: Math.random() * 50, y: -8, v: 6 + Math.random() * 3 }); g.beginPath(); for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x -= 0.7; if (d.y > VH) { drops.splice(i, 1); continue; } g.moveTo(d.x, d.y); g.lineTo(d.x - 0.9, d.y + 9); } stroke(g, 'rgba(214,232,250,0.7)', 0.55); for (let i = 0; i < 7; i++) { const k = (f * 0.03 + i * 0.29) % 1, x = h2(i, (f * 0.03 + i * 0.29) | 0) * 46; oval(g, x, 214 + i * 7.6, k * 6, k * 1.7); g.strokeStyle = `rgba(230,244,255,${1 - k})`; g.lineWidth = 0.6; g.stroke(); } }
+    if (st === 3) { lantern(g, 24 + Math.sin(f * 0.03), 128, 7, '#ffc880', '', f); }
+    if (st === 4) { if (f % 75 === 0 || f % 75 === 31) fw.push({ x: 8 + Math.random() * 30, y: 190, ty: 50 + Math.random() * 80, t: 0, col: ['#ff6a5a', '#ffd040', '#7ae8ff', '#c890ff', '#9aff8a'][Math.floor(Math.random() * 5)], parts: null }); add(() => { for (let i = fw.length - 1; i >= 0; i--) { const w = fw[i]; w.t++; if (!w.parts) { w.y -= 3.2; L(g, 'rgba(255,230,170,0.8)', 0.9, w.x, w.y, w.x, w.y + 9); if (w.y <= w.ty) { w.parts = []; for (let j = 0; j < 30; j++) { const a = j / 30 * 6.28, v = j % 2 ? 1.5 : 0.95; w.parts.push({ x: w.x, y: w.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v }); } w.t = 0; } continue; } const a = Math.max(0, 1 - w.t / 60); if (a <= 0) { fw.splice(i, 1); continue; } glow(g, w.x, w.y, 34, w.col, 0.55 * a * a); g.beginPath(); for (const q of w.parts) { q.x += q.vx; q.y += q.vy; q.vx *= 0.95; q.vy = q.vy * 0.95 + 0.03; g.moveTo(q.x, q.y); g.lineTo(q.x - q.vx * 4, q.y - q.vy * 4); } stroke(g, css(w.col, a), 1.1); } }); for (let i = 0; i < 4; i++) lantern(g, 11 + (i % 2) * 22 + Math.sin(f * 0.03 + i) * 1.2, OY + 24 + i * 31, 6, i % 2 ? '#fff0d0' : '#f0503c', '', f); }
+    if (st === 5 || st === 7) { if (f % 3 === 0) drops.push({ x: Math.random() * 48, y: -4, v: 0.4 + Math.random() * 0.6, r: 0.6 + Math.random() }); for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x += Math.sin((d.y + i) * 0.05) * 0.3; if (d.y > VH) { drops.splice(i, 1); continue; } oval(g, d.x, d.y, d.r || 1); g.fillStyle = 'rgba(255,255,255,0.92)'; g.fill(); } }
+    if (st === 7) lantern(g, 26 + Math.sin(f * 0.03) * 1.2, 122, 14, '#ec3c28', 'おでん', f);
+    if (st === 6 || st === 9) { if (f % 5 === 0) drops.push({ x: Math.random() * 48, y: 70, v: 0.35 + Math.random() * 0.4, ph: Math.random() * 6, col: st === 6 ? ['#ffc8dc', '#fff0f6', '#ff9cc0'][(Math.random() * 3) | 0] : ['#e8482c', '#f08c2c', '#f0c040', '#c83c2c'][(Math.random() * 4) | 0] }); for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += d.v; d.x += Math.sin(d.y * 0.05 + (d.ph || 0)) * 0.55; if (d.y > VH) { drops.splice(i, 1); continue; } g.save(); g.translate(d.x, d.y); g.rotate(d.y * 0.06 + (d.ph || 0)); g.scale(1, 0.35 + 0.65 * Math.abs(Math.sin(d.y * 0.08))); if (st === 6) oval(g, 0, 0, 1.7, 1.1); else { g.beginPath(); for (let j = 0; j < 10; j++) { const a = j * 0.628, r = j % 2 ? 0.9 : 2.3; g[j ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); } g.fillStyle = d.col || '#f0c0d0'; g.fill(); g.restore(); } }
+    if (st === 8 || st === 10) { const y0 = st === 8 ? 124 : 158; for (let i = 0; i < 6; i++) { const y = y0 + i * (st === 8 ? 10 : 17), x = ((f * 0.1 * (i % 2 ? 1 : -1) + i * 17) % 64 + 64) % 64 - 8; g.beginPath(); g.moveTo(x - 7, y); g.quadraticCurveTo(x - 3, y - 2, x, y); g.quadraticCurveTo(x + 3, y - 2, x + 7, y); stroke(g, 'rgba(255,255,255,0.65)', 0.8); } for (let i = 0; i < 3; i++) { const x = (f * (0.18 + i * 0.05) + i * 25) % 66 - 10, y = 30 + i * 18 + Math.sin(f * 0.03 + i * 2) * 5, u = Math.sin(f * 0.16 + i) * 2.6; g.beginPath(); g.moveTo(x - 6, y - u); g.quadraticCurveTo(x - 2.4, y - 2.4, x, y); g.quadraticCurveTo(x + 2.4, y - 2.4, x + 6, y - u); stroke(g, '#5c7484', 2); g.beginPath(); g.moveTo(x - 6, y - u); g.quadraticCurveTo(x - 2.4, y - 2.4, x, y); g.quadraticCurveTo(x + 2.4, y - 2.4, x + 6, y - u); stroke(g, '#ffffff', 1.2); } }
+    if (st === 8) { const y = 189 + Math.sin(f * 0.03) * 3; g.beginPath(); for (let x = -2; x <= 50; x += 2) g[x < 0 ? 'moveTo' : 'lineTo'](x, y + Math.sin(x * 0.2 + f * 0.01) * 2); stroke(g, 'rgba(255,255,255,0.9)', 2.2); }
+    if (st === 10) { add(() => { g.save(); g.translate(38, 88); g.rotate(Math.sin(f * 0.012) * 0.9 + 3.14); poly(g, [0, -1, 60, -9, 60, 9, 0, 1]); g.fillStyle = 'rgba(255,244,180,0.3)'; g.fill(); g.restore(); glow(g, 38, 88, 12, '#fff0a0', 0.9); }); g.save(); g.translate(21, 214 + Math.sin(f * 0.04) * 1.6); g.rotate(Math.sin(f * 0.035) * 0.06); L(g, '#5a3a22', 1.8, 0, 0, 0, -26); poly(g, [1.4, -25, 16, -7, 1.4, -5]); body(g, '#fff8ec', -25, -5, { lw: 0.7 }); poly(g, [-1.4, -21, -12, -7, -1.4, -5]); body(g, '#f0584c', -21, -5, { lw: 0.7 }); g.beginPath(); g.moveTo(-18, -2); g.quadraticCurveTo(0, 2, 18, -3); g.quadraticCurveTo(13, 9, 9, 9); g.lineTo(-10, 9); g.quadraticCurveTo(-15, 6, -18, -2); g.closePath(); body(g, '#a86438', -3, 9, { hi: 0.36, lw: 0.8 }); L(g, '#fff4e0', 1.1, -16.4, 1, 0, 4, 16, 0.4); g.restore(); for (let i = 0; i < 3; i++) L(g, 'rgba(255,255,255,0.55)', 0.8, 4 + i * 13, 225 + i % 2 * 2, 13 + i * 13, 225 + i % 2 * 2); }
+    if (st !== 2 && st !== 5 && st !== 6 && st !== 7 && st !== 9) drops.length = 0; g.restore();
   }
   // 店ごとの空気（前）
-  let dark = null;
   function ambienceFront(s) {
-    const f = s.f;
-    if (s.rush) { // 混雑: 縁がほんのり赤く脈打つ
-      const k = 0.10 + 0.06 * Math.sin(f * 0.12);
-      const gr = g.createRadialGradient(VW / 2, VH / 2, VH * 0.45, VW / 2, VH / 2, VW * 0.62);
-      gr.addColorStop(0, 'rgba(255,80,40,0)'); gr.addColorStop(1, `rgba(255,80,40,${k})`);
-      g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+    const f = s.f, st = s.stage, K = LOOK[st % LOOK.length], out = s.outT > 0;
+    if (st === 0 || st === 1 || st === 6 || st === 8) add(() => { for (let i = 0; i < 4; i++) { g.save(); g.translate(70 + i * 96, 34); g.rotate(0.42 + Math.sin(f * 0.004 + i) * 0.03); const q = g.createLinearGradient(0, 0, 0, 250); q.addColorStop(0, 'rgba(255,238,190,0)'); q.addColorStop(0.2, 'rgba(255,238,190,0.13)'); q.addColorStop(1, 'rgba(255,238,190,0)'); g.fillStyle = q; g.fillRect(-13 - i % 2 * 6, 0, 26 + i % 2 * 12, 260); g.restore(); } for (let i = 0; i < 14; i++) { const k = (f * 0.0016 + h2(i, 40)) % 1; glow(g, 60 + h2(i, 41) * 360 + Math.sin(f * 0.01 + i) * 8, 250 - k * 200, 1.6 + h2(i, 42) * 1.4, '#fff0c0', Math.sin(k * 3.14) * 0.6); } });
+    if (K.night > 0.05 || out) { // 夜・雨・停電: 明かりのまわりだけ明るい
+      const el = out ? 600 - s.outT : 0, fl = out && (el < 24 ? (el >> 2) % 2 === 0 : s.outT < 24 ? (s.outT >> 2) % 2 === 1 : false), a = out ? (fl ? 0.25 : 0.86) : K.night;
+      dg.setTransform(LS, 0, 0, LS, 0, 0); dg.globalCompositeOperation = 'source-over'; dg.clearRect(0, 0, VW, VH); dg.fillStyle = `rgba(14,6,34,${a})`; dg.fillRect(out ? 0 : OX, 0, out ? VW : VW - OX, VH); dg.globalCompositeOperation = 'destination-out'; const hole = (x, y, r, k) => { const q = dg.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(0,0,0,${k})`); q.addColorStop(0.5, `rgba(0,0,0,${k * 0.62})`); q.addColorStop(1, 'rgba(0,0,0,0)'); dg.fillStyle = q; dg.fillRect(x - r, y - r, r * 2, r * 2); }, warm = [];
+      hole(OX + s.p.x, OY + s.p.y, out ? 62 + Math.sin(f * 0.21) * 2 : 80, 0.96); for (const t of s.tiles) { const x = OX + t.c * T + 12, y = OY + t.r * T; if ((t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry') && t.item && t.item.st !== 'burn') { hole(x, y + 9, 38 + Math.sin(f * 0.3 + t.c) * 2, 0.85); warm.push([x, y + 9, 30, 0.3]); } else if (t.kind === 'serve') { hole(x, y + 10, 46, 0.72); if (!out) warm.push([x, y + 8, 34, 0.18]); } } if (!out) { hole(OX + 96, 130, 120, 0.6); hole(OX + 288, 130, 120, 0.6); hole(VW - 22, 130, 90, 0.6); } g.drawImage(dark, 0, 0, VW, VH); add(() => { for (const [x, y, r, k] of warm) glow(g, x, y, r, '#ff9c40', k); });
+      if (out) { const x = OX + s.p.x, y = OY + s.p.y - 8; L(g, '#5a3a20', 1, x + 8, y - 4, x + 10, y); lantern(g, x + 10, y + 5, 4, '#ffb060', '', f); }
     }
-    if (s.stage === 0) { // 朝の光
-      const k = 0.06 + Math.sin(f * 0.01) * 0.02;
-      g.fillStyle = `rgba(255,240,200,${k})`;
-      for (let i = 0; i < 3; i++) { g.beginPath(); const x0 = 120 + i * 110; g.moveTo(x0, 0); g.lineTo(x0 + 40, 0); g.lineTo(x0 - 60, VH); g.lineTo(x0 - 120, VH); g.fill(); }
-    } else if (s.stage === 2) { g.fillStyle = 'rgba(60,90,130,0.12)'; g.fillRect(0, 0, VW, VH); }
-    if (s.stage === 4 || s.outT > 0) { // 夜・停電: 明かりのまわりだけ明るい
-      const out = s.outT > 0, el = out ? 600 - s.outT : 0, fl = out && (el < 24 ? (el >> 2) % 2 === 0 : s.outT < 24 ? (s.outT >> 2) % 2 === 1 : false);
-      if (!dark) { dark = document.createElement('canvas'); dark.width = VW; dark.height = VH; }
-      const d = dark.getContext('2d');
-      d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, VW, VH); d.fillStyle = out ? (fl ? 'rgba(10,8,20,0.25)' : 'rgba(6,4,14,0.86)') : 'rgba(16,8,36,0.5)'; d.fillRect(0, 0, VW, VH);
-      d.globalCompositeOperation = 'destination-out';
-      const hole = (x, y, r, a) => { const gr = d.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.fillRect(x - r, y - r, r * 2, r * 2); };
-      hole(OX + s.p.x, OY + s.p.y, out ? 58 + Math.sin(f * 0.21) * 2 : 70, 0.95);
-      for (const t of s.tiles) if ((t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry') && t.item && t.item.st !== 'burn') hole(OX + t.c * T + 12, OY + t.r * T + 9, 34 + Math.sin(f * 0.3 + t.c) * 2, 0.8);
-      else if (t.kind === 'serve') hole(OX + t.c * T + 12, OY + t.r * T + 12, 40, 0.7);
-      if (!out) for (let i = 0; i < 4; i++) hole(24, OY + 30 + i * 52, 40, 0.8);
-      g.drawImage(dark, 0, 0);
-      if (out) { const x = OX + s.p.x, y = OY + s.p.y - 14; g.fillStyle = '#5a3a20'; g.fillRect(x + 6, y + 2, 1, 4); g.fillStyle = 'rgba(255,210,120,0.95)'; g.fillRect(x + 4, y + 6, 5, 5); g.fillStyle = '#7a4a28'; g.fillRect(x + 4, y + 5, 5, 1); g.fillRect(x + 4, y + 11, 5, 1); }
-    }
+    if (s.rush) { const k = 0.4 + 0.2 * Math.sin(f * 0.12); add(() => { for (const [x, y] of [[0, VH * 0.5], [VW, VH * 0.5], [VW * 0.3, VH], [VW * 0.7, VH]]) glow(g, x, y, 130, '#ff4820', k * 0.55, 90); }); }
   }
-
-  function drawChef(s) {
-    const p = s.p, x = Math.round(OX + p.x), y = Math.round(OY + p.y), f = s.f;
-    if (p.dash > 0) trail.push({ x, y, life: 10 });
-    for (let i = trail.length - 1; i >= 0; i--) { const q = trail[i]; if (--q.life <= 0) { trail.splice(i, 1); continue; } g.fillStyle = `rgba(120,170,230,${q.life / 25})`; g.fillRect(q.x - 6, q.y - 13, 12, 19); }
-    const bob = (p.walk >> 3) & 1;
-    g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.ellipse(x, y + 7, 7, 3, 0, 0, 7); g.fill();
-    // 体（前掛け）
-    g.fillStyle = '#3a5a8a'; g.fillRect(x - 6, y - 3 + bob, 12, 9);
-    g.fillStyle = '#f4f0e6'; g.fillRect(x - 4, y - 1 + bob, 8, 7);
-    // 頭
-    g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(x, y - 7 + bob, 5, 0, 7); g.fill();
-    // 頭巾
-    g.fillStyle = '#ffffff'; g.fillRect(x - 5, y - 13 + bob, 10, 4); g.fillRect(x - 4, y - 15 + bob, 8, 2);
-    g.fillStyle = '#d8d8d0'; g.fillRect(x - 5, y - 10 + bob, 10, 1);
-    // 目（向き）
-    if (p.fy >= 0) { g.fillStyle = '#3a2a20'; const ex = p.fx * 2; g.fillRect(x - 2 + ex, y - 7 + bob, 1, 2); g.fillRect(x + 1 + ex, y - 7 + bob, 1, 2); }
-    // 持ち物（向いている方の手）
-    const hx = x + p.fx * 9, hy = y + 1 + p.fy * 7 + bob;
-    if (p.hold) drawItem(g, p.hold, hx, hy, 1);
-    // 包丁
-    if (p.chopping) { const up = (f >> 2) & 1; g.fillStyle = '#c8c8d0'; g.fillRect(hx - 1 + p.fx * 2, hy - 6 + up * 3, 2, 6); g.fillStyle = '#5a3a2a'; g.fillRect(hx - 1 + p.fx * 2, hy - 8 + up * 3, 2, 2); }
-  }
-
-  return { draw, reset: () => { bgStage = -1; pops.length = 0; steam.length = 0; chips.length = 0; floats.length = 0; guests.clear(); trail.length = 0; shakeT = 0; } };
+  function title(t) { begin(); drawTitle(g, t); }
+  void blob; void mk;
+  return { draw, title, reset: () => { bgStage = -1; pops.length = 0; steam.length = 0; chips.length = 0; floats.length = 0; guests.clear(); trail.length = 0; drops.length = 0; shakeT = 0; } };
 }

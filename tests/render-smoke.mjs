@@ -16,7 +16,7 @@ for (let si = 0; si < STAGES.length; si++) {
       if (f % 5 === 0) R.draw(s);
     }
     R.draw(s);
-  } catch (e) { ng++; console.log('NG render stage', si + 1, e.stack.split('\n').slice(0, 3).join(' / ')); }
+  } catch (e) { ng++; console.log('NG render stage', si + 1, e.stack.split('\n').slice(0, 7).join(' / ')); }
 }
 console.log(ng ? `${ng} NG` : 'render OK');
 if (ng) process.exitCode = 1;

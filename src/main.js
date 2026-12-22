@@ -2,7 +2,9 @@
 import { T, OX, OY, VW, VH, K, RECIPES, STAGES, PART_NAME , DAILY_MODS, dailyFor, TOOLS, toolsFor } from './data.js';
 import { ACH, checkAch } from './ach.js';
 import { newGame, step, stars, itemName } from './sim.js';
-import { createRenderer, drawItem } from './render.js';
+import { createRenderer, stageThumb } from './render.js';
+import { paintItem } from './food.js';
+import { woodTex, paperTex, clothTex } from './tex.js';
 import { readInput, onKey, clearInput } from './input.js';
 import * as audio from './audio.js';
 import { VERSION } from './version.js';
@@ -23,6 +25,7 @@ function fit() {
   wrap.style.setProperty('--k', k);
 }
 window.addEventListener('resize', fit); fit();
+for (const [k, u] of [['--wood', woodTex(256, 480, [[60, 32, 16], [124, 76, 42], [178, 122, 72]], 5, 3, true)], ['--rail', woodTex(640, 96, [[92, 54, 28], [164, 106, 60], [214, 158, 98]], 1, 8)], ['--board', woodTex(480, 96, [[116, 72, 36], [204, 148, 88], [246, 204, 144]], 1, 12)], ['--paper', paperTex(512, 512, [[236, 218, 180], [255, 247, 224]], 4)], ['--cloth', clothTex(256, 128, [40, 76, 134], 6)], ['--red', clothTex(256, 128, [190, 52, 38], 9)]]) wrap.style.setProperty(k, `url(${u})`);
 
 // ---------- 画面 ----------
 const screens = ['title', 'howto', 'pause', 'result', 'ach'];
@@ -84,12 +87,17 @@ $('ver').textContent = 'v' + VERSION;
 const unlocked = i => i === 0 || (save.stars[STAGES[i - 1].id] || 0) > 0;
 const starStr = n => '★'.repeat(n) + '<span class="off">' + '★'.repeat(3 - n) + '</span>';
 function toTitle() { s = null; renderStages(); show('title'); }
+const thumbs = [];
+function thumb(i) { return thumbs[i] || (thumbs[i] = `url(${stageThumb(newGame(i, 1)).toDataURL('image/jpeg', 0.88)})`); }
+// 店の札の絵は、1枚ずつ合間に焼く
+function lazyThumbs() { const q = [...document.querySelectorAll('.stage[data-i]')].filter(b => !b.style.getPropertyValue('--th')); const go = () => { const b = q.shift(); if (!b) return; if (b.isConnected) b.style.setProperty('--th', thumb(+b.dataset.i)); setTimeout(go, 16); }; setTimeout(go, 30); }
 function renderStages() {
   const box = $('stages'); box.innerHTML = '';
   STAGES.forEach((st, i) => {
     const b = document.createElement('button'); b.className = 'stage';
     const ok = unlocked(i), n = save.stars[st.id] || 0, best = save.best[st.id];
-    b.innerHTML = `<span class="no">${st.id}</span><span class="nm">${st.name}</span><span class="sb">${ok ? st.sub : 'ひとつ前で★1 を取ると開く'}</span><span class="st">${starStr(n)}${best ? ` <small>${best}点</small>` : ''}</span>`;
+    b.dataset.i = i; if (thumbs[i]) b.style.setProperty('--th', thumbs[i]);
+    b.innerHTML = `<span class="no">${st.id}</span><span class="st">${ok ? starStr(n) : ''}</span><span class="tx"><span class="nm">${st.name}</span><span class="sb">${ok ? (best ? `いちばん ${best}点` : st.sub) : 'ひとつ前で★1 を取ると開く'}</span></span>`; b.title = st.sub;
     if (!ok) { b.classList.add('locked'); b.disabled = true; }
     b.addEventListener('click', () => { if (guard()) return; audio.unlock(); audio.play('click'); startStage(i); });
     box.appendChild(b);
@@ -99,11 +107,13 @@ function renderStages() {
   { const d = today(), M = DAILY_MODS.find(x => x.id === d.mod), st = STAGES[d.stage];
     const mine = save.daily && save.daily.key === d.key ? save.daily : null;
     const b = document.createElement('button'); b.className = 'stage daily';
-    b.innerHTML = `<span class="no">今日</span><span class="nm">今日のまかない <small>${d.key}</small></span><span class="sb">${st.name}・${M.name}：${M.desc(d)}</span><span class="st">${mine ? `今日のいちばん <b>${mine.best}</b>点（${mine.tries}回）` : 'まだ挑戦していない'}</span>`;
+    b.dataset.i = d.stage; if (thumbs[d.stage]) b.style.setProperty('--th', thumbs[d.stage]);
+    b.innerHTML = `<span class="no">日替わり</span><span class="tx"><span class="nm">今日のまかない</span><span class="sb">${mine ? `いちばん ${mine.best}点（${mine.tries}回）` : `${st.name}・${M.name}`}</span></span>`; b.title = `${d.key} ${st.name}・${M.name}：${M.desc(d)}`;
     b.addEventListener('click', () => { if (guard()) return; audio.unlock(); audio.play('click'); startStage(d.stage, d); });
     box.appendChild(b); }
-  $('title-info').textContent = tot ? `集めた星 ${tot} / ${STAGES.length * 3}` : '';
-  $('tools').innerHTML = '<small>厨房の道具</small>' + TOOLS.map(t => tot >= t.need ? `<span class="tool on" title="${t.text}">${t.name}<i>${t.text}</i></span>` : `<span class="tool" title="${t.text}">★${t.need} で開く<i>${t.text}</i></span>`).join('');
+  lazyThumbs();
+  $('title-info').innerHTML = `<b>★</b> ${tot} / ${STAGES.length * 3}`;
+  $('tools').innerHTML = '<small>道具</small>' + TOOLS.map(t => tot >= t.need ? `<span class="tool on" title="${t.text}">${t.name}<i>${t.text}</i></span>` : `<span class="tool" title="${t.text}">★${t.need} で開く<i>${t.text}</i></span>`).join('');
 }
 
 function today() { const t = new Date(); const key = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; let mx = 0; while (mx + 1 < STAGES.length && unlocked(mx + 1)) mx++; return dailyFor(key, mx); }
@@ -166,9 +176,9 @@ function hud() {
     if (!el) {
       const rc = RECIPES[o.id];
       el = document.createElement('div'); el.className = 'ticket' + (o.vip ? ' vip' : '') + (o.kind ? ' ' + o.kind : '');
-      const cv = document.createElement('canvas'); cv.width = 16 * rc.parts.length + 4; cv.height = 16;
-      const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-      rc.parts.forEach((p, i) => { const [k, st] = p.split(':'); drawItem(g, { k, st }, 10 + i * 16, 8, 1); });
+      const cv = document.createElement('canvas'); const np = rc.parts.length, HD = 5, big = 30, sm = np > 2 ? 15.5 : 17; cv.width = (big + 5 + np * sm) * HD; cv.height = 21 * HD;
+      const g = cv.getContext('2d'); g.setTransform(HD, 0, 0, HD, 0, 0); g.save(); g.translate(14, 11); g.scale(1.28, 1.28); paintItem(g, { plate: true, parts: rc.parts }); g.restore(); g.fillStyle = 'rgba(120,70,30,0.55)'; g.beginPath(); g.moveTo(big + 1.6, 8); g.lineTo(big + 1.6, 14); g.lineTo(big - 1.6, 11); g.fill();
+      rc.parts.forEach((p, i) => { const [k, st] = p.split(':'); g.save(); g.translate(big + 4 + sm * (i + 0.5), 11); g.scale(0.98, 0.98); paintItem(g, { k, st }); g.restore(); });
       el.innerHTML = `<span class="tn">${o.vip ? '<b class="vtag">常連</b>' : o.kind === 'kid' ? '<b class="vtag kid">子ども</b>' : o.kind === 'group' ? '<b class="vtag grp">団体</b>' : o.kind === 'okawari' ? '<b class="vtag oka">おかわり</b>' : o.kind === 'bento' ? '<b class="vtag bento">弁当</b>' : o.kind === 'tsuu' ? '<b class="vtag tsuu">食通</b>' : ''}${rc.name}${o.kind === 'bento' ? ' <b class="bcount"></b>' : ''}</span>`;
       el.appendChild(cv);
       const pt = document.createElement('div'); pt.className = 'tparts'; pt.textContent = rc.parts.map(p => PART_NAME[p]).join('＋'); el.appendChild(pt);
@@ -231,7 +241,7 @@ function finish() {
     const rec = s.score > mine.best; mine.tries++; mine.best = Math.max(mine.best, s.score); save.daily = mine; writeSave(); achieve(dayCtx(0));
     $('res-body').innerHTML = `<h2>今日のまかない</h2><div class="bigscore"><b id="res-score">0</b> 点</div>
       <table class="keys"><tr><th>今日のいちばん</th><td>${mine.best} 点（${mine.tries} 回目）</td></tr><tr><th>出した料理</th><td>${s.served} 品</td></tr><tr><th>いちばん長い連続</th><td>${s.bestStreak} 品</td></tr><tr><th>帰ったお客さん</th><td>${s.missed} 人</td></tr>${topDish(s)}${s.bentoDone ? `<tr><th>お弁当の大口注文</th><td>${s.bentos ? "出しきった！" : "出しきれなかった"}</td></tr>` : ""}</table>
-      ${rec && mine.tries > 1 ? '<p class="lead">今日の記録を更新！</p>' : ''}<p class="lead"><small>お題は日付が変わると入れかわります</small></p>`;
+      ${rec && mine.tries > 1 ? '<p class="lead open">今日の記録を更新！</p>' : ''}<p class="lead"><small>お題は日付が変わると入れかわります</small></p>`;
     $('b-res-next').disabled = true;
     setTimeout(() => { show('result'); countUp($('res-score'), s.score); }, 1200);
     return;
@@ -244,7 +254,7 @@ function finish() {
   achieve(dayCtx(n));
   $('res-body').innerHTML = `<h2>${n ? 'おつかれさま！' : 'もう一度！'}</h2><div class="bigstars" id="res-stars">${'<span class="rs">★</span>'.repeat(3)}</div><div class="bigscore"><b id="res-score">0</b> 点</div>
     <table class="keys"><tr><th>点</th><td>${s.score}（★ ${st.stars.join(' / ')}）</td></tr><tr><th>出した料理</th><td>${s.served} 品</td></tr><tr><th>いちばん長い連続</th><td>${s.bestStreak} 品</td></tr><tr><th>帰ったお客さん</th><td>${s.missed} 人</td></tr>${topDish(s)}${s.bentoDone ? `<tr><th>お弁当の大口注文</th><td>${s.bentos ? "出しきった！" : "出しきれなかった"}</td></tr>` : ""}</table>
-    ${n && s.stage + 1 < STAGES.length && prevStars === 0 ? '<p class="lead">次の店が開いた！</p>' : ''}`;
+    ${n && s.stage + 1 < STAGES.length && prevStars === 0 ? '<p class="lead open">次の店が開いた！</p>' : ''}`;
   $('b-res-next').disabled = !(s.stage + 1 < STAGES.length && unlocked(s.stage + 1));
   // 点が数え上がるのに合わせて、★の基準を越えたところで1つずつ灯す
   const goal = st.stars, starEls = [...$("res-stars").children]; let lit = 0;
@@ -270,11 +280,11 @@ function frame(t) {
     // 描画は進んだフレームだけ（粒や文字の動きを描画の中で進めているので、120Hz などの画面で速くならないように）
     if (n > 0) R.draw(s); hud();
   } else if (s) { acc = 0; readInput(); R.draw(s); }
-  else { acc = 0; readInput(); drawTitleBg(); }
+  else { acc += dt; readInput(); if (acc >= 16) { acc = acc > 60 ? 0 : acc - 16; drawTitleBg(); } }
   requestAnimationFrame(frame);
 }
-let titleS = null;
-function drawTitleBg() { if (!titleS) titleS = newGame(1, 3); titleS.f++; R.draw(titleS); }
+let titleT = 0;
+function drawTitleBg() { R.title(titleT++); }
 
 window.__mk = {
   get s() { return s; }, set s(v) { s = v; }, step, show, startStage, handleFx, hud, version: VERSION,

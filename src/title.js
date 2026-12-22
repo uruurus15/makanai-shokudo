@@ -1,0 +1,41 @@
+// title.js — 表紙: 夕暮れの店先。のれんの奥で料理人が湯気を立てている
+import { VW, VH } from './data.js';
+import { mk, h2, css, mix, dark, glow, puff, shadow, blob, poly, rr, oval, body, ball, stroke, tileFill, vignette } from './art.js';
+import { mat, potBack } from './kitchen.js';
+import { lantern, L } from './scene.js';
+import { drawChef, drawCat } from './people.js';
+import { drawItem } from './food.js';
+const MIN = '"Yu Mincho","Hiragino Mincho ProN","BIZ UDPMincho",serif', WOOD = ['#2c160e', '#6a3c22', '#a86c3e'], NX = 14, NW = 164; let bg = null, top = null, vig = null;
+function txt(g, t, x, y, s, c, line, lw) { g.font = `bold ${s}px ${MIN}`; g.textAlign = 'center'; g.lineJoin = 'round'; if (line) { g.strokeStyle = line; g.lineWidth = lw; g.strokeText(t, x, y); } g.fillStyle = c; g.fillText(t, x, y); }
+function bake() {
+  bg = mk(VW, VH); let g = bg.g; tileFill(g, mat('plank', WOOD, 91), 0, 0, VW, VH); { const q = g.createLinearGradient(0, 0, 0, VH); q.addColorStop(0, 'rgba(20,6,20,0.62)'); q.addColorStop(0.5, 'rgba(30,10,10,0.2)'); q.addColorStop(1, 'rgba(20,6,10,0.6)'); g.fillStyle = q; g.fillRect(0, 0, VW, VH); }
+  // 店の中（窓）
+  rr(g, 10, 60, 172, 142, 1); g.save(); g.clip(); tileFill(g, mat('plank', ['#7c4a26', '#c88c50', '#f4c888'], 93), 10, 60, 172, 142); glow(g, 96, 122, 150, '#ffd070', 0.75, 110); { const q = g.createLinearGradient(0, 60, 0, 202); q.addColorStop(0, 'rgba(90,30,10,0.5)'); q.addColorStop(0.5, 'rgba(90,30,10,0)'); g.fillStyle = q; g.fillRect(10, 60, 172, 142); }
+  for (const [y, k] of [[118, 0], [146, 1]]) { rr(g, 10, y, 172, 3.4, 0.4); body(g, '#8a5630', y, y + 3.4, { lw: 0.8 }); for (let i = 0; i < 11; i++) { const x = 20 + i * 15.4; if (x > 62 && x < 124) continue; const c = ['#3c68a8', '#f8ecd4', '#c84c38', '#7ca078', '#e8b858'][Math.floor(h2(i, k, 3) * 5)]; if ((i + k) % 3 === 0) { for (let j = 0; j < 3; j++) { g.beginPath(); g.moveTo(x - 6, y - 5.4 - j * 3); g.quadraticCurveTo(x, y + 3 - j * 3, x + 6, y - 5.4 - j * 3); g.closePath(); body(g, j % 2 ? '#f8ecd4' : c, y - 6 - j * 3, y - j * 3, { lw: 0.65 }); } } else if ((i + k) % 3 === 1) { rr(g, x - 4.6, y - 14, 9.2, 14, 2.6); body(g, c, y - 14, y, { hi: 0.4, lw: 0.75 }); rr(g, x - 3, y - 16.6, 6, 3.2, 0.6); body(g, '#c89860', y - 17, y - 13, { lw: 0.6 }); rr(g, x - 3, y - 10, 6, 6, 0.3); g.fillStyle = '#fff8e4'; g.fill(); } else for (const a of [-4.4, 0, 4.4]) { rr(g, x + a - 2, y - 11 - (a ? 0 : 2), 4, 11 + (a ? 0 : 2), 0.8); body(g, a ? c : '#fff4dc', y - 12, y, { hi: 0.4, lw: 0.6 }); } } }
+  g.restore(); rr(g, 10, 60, 172, 142, 1); stroke(g, dark('#4a2814', 0.5), 1.6);
+  // のれんから上と、カウンターより手前は別に焼く
+  top = mk(VW, VH); g = top.g; tileFill(g, mat('top', ['#a86c34', '#e4b270', '#ffe8b8'], 94), 4, 192, 184, 12); g.fillStyle = 'rgba(255,250,224,0.65)'; g.fillRect(4, 192.6, 184, 0.9); g.fillStyle = dark('#7a4826', 0.6); g.fillRect(4, 203.4, 184, 1.2); tileFill(g, mat('plank', ['#4a2412', '#8c5028', '#c48448'], 95), 4, 204.4, 184, 66); { const q = g.createLinearGradient(0, 204, 0, VH); q.addColorStop(0, 'rgba(30,8,4,0.62)'); q.addColorStop(0.25, 'rgba(30,8,4,0.12)'); q.addColorStop(1, 'rgba(30,8,4,0.6)'); g.fillStyle = q; g.fillRect(4, 204.4, 184, 66); }
+  for (const x of [2, 183]) { rr(g, x, 40, 7, 232, 0.6); body(g, '#7c4826', 0, VH, { hi: 0.3, lw: 1 }); tileFill(g, mat('plank', WOOD, 96), x + 0.7, 40, 5.6, 230); g.fillStyle = 'rgba(255,220,170,0.28)'; g.fillRect(x + 0.8, 40, 1, 230); }
+  // 軒と瓦
+  for (let r = 0; r < 2; r++) for (let i = -1; i < 41; i++) { const x = i * 12 + (r % 2) * 6, y = -3 + r * 7; rr(g, x, y, 12.4, 9.4, 3.4); body(g, mix('#4c5470', i % 3 ? '#3c4460' : '#5c6480', 0.5), y, y + 9.4, { hi: 0.4, lw: 0.8 }); } rr(g, -2, 11.4, VW + 4, 5, 0.6); body(g, '#8c5630', 11.4, 16.4, { hi: 0.36, lw: 0.9 }); { const q = g.createLinearGradient(0, 16, 0, 30); q.addColorStop(0, 'rgba(14,4,12,0.7)'); q.addColorStop(1, 'rgba(14,4,12,0)'); g.fillStyle = q; g.fillRect(0, 16.6, VW, 14); }
+  // 看板
+  shadow(g, 96, 62, 92, 7, 0.5); for (const x of [28, 164]) L(g, '#2c1a14', 1.8, x, 14, x, 24); rr(g, 8, 21, 176, 38, 2.4); body(g, '#4a2414', 21, 59, { lw: 1.2 }); g.save(); rr(g, 11, 24, 170, 32, 1.4); g.clip(); tileFill(g, mat('top', ['#a86a30', '#e8b468', '#ffe4a4'], 97), 11, 24, 170, 32); { const q = g.createLinearGradient(0, 24, 0, 56); q.addColorStop(0, 'rgba(90,30,0,0.36)'); q.addColorStop(0.3, 'rgba(90,30,0,0)'); g.fillStyle = q; g.fillRect(11, 24, 170, 32); } g.restore(); rr(g, 11, 24, 170, 32, 1.4); stroke(g, dark('#4a2414', 0.4), 0.8); txt(g, 'まかない食堂', 96.6, 49.6, 25.5, 'rgba(255,248,220,0.6)'); txt(g, 'まかない食堂', 96, 48.8, 25.5, '#3a140a'); for (const [x, y] of [[14.6, 27.6], [177.4, 27.6], [14.6, 52.4], [177.4, 52.4]]) ball(g, x, y, 1.3, '#ffd870', { lw: 0.5 });
+  vig = vignette(VW, VH, '#180610', 0.5);
+}
+function noren(g, t) { // 4枚の布。風で少しゆれる
+  L(g, '#4a2814', 3.2, NX - 5, 63.4, NX + NW + 5, 63.4); L(g, '#c48c50', 1.6, NX - 5, 62.9, NX + NW + 5, 62.9); const w = NW / 4, H = 27; [...'おしょくじ'].slice(0, 0); for (let i = 0; i < 4; i++) { const x = NX + i * w, sw = k => Math.sin(t * 0.028 + i * 1.1 + k) * 2.2, y1 = 64 + H; g.beginPath(); g.moveTo(x + 0.5, 63.6); g.lineTo(x + w - 0.5, 63.6); g.bezierCurveTo(x + w - 0.4, 75, x + w - 0.6 + sw(0), 82, x + w - 0.6 + sw(0.3), y1); g.quadraticCurveTo(x + w / 2 + sw(0.4), y1 + 1.6 + sw(1) * 0.4, x + 0.6 + sw(0.6), y1); g.bezierCurveTo(x + 0.6 + sw(0.4), 82, x + 0.4, 75, x + 0.5, 63.6); g.closePath(); body(g, '#28508c', 62, y1 + 2, { hi: 0.22, lo: 0.3, lw: 0.9 }); g.save(); g.clip(); for (let k = 0; k < 4; k++) { const a = x + 5 + k * 10.6; g.beginPath(); g.moveTo(a, 62); g.quadraticCurveTo(a, 78, a + sw(0.3), y1 + 3); stroke(g, k % 2 ? 'rgba(160,200,255,0.2)' : 'rgba(4,10,40,0.32)', 3.4); } g.restore(); for (const a of [9, w - 9]) { rr(g, x + a - 2.4, 60.6, 4.8, 5, 0.6); body(g, '#3464a8', 60.6, 65.6, { lw: 0.65 }); } txt(g, 'お食事処'[i], x + w / 2 + sw(0.4) * 0.6, 86.4, 19, '#fff8e6', 'rgba(10,20,60,0.5)', 1.4); }
+}
+export function drawTitle(g, t) {
+  if (!bg) bake(); g.drawImage(bg.c, 0, 0, VW, VH);
+  for (let i = 0; i < 5; i++) { const x = 28 + i * 34; rr(g, x - 5, 92 + Math.sin(t * 0.02 + i) * 0.3, 10, 25, 0.4); if (x < 60 || x > 130) { body(g, '#fff4d8', 92, 117, { lo: 0.1, lw: 0.65 }); g.font = `bold 6.4px ${MIN}`; g.textAlign = 'center'; g.fillStyle = '#5c1c10'; [['お', '茶'], [], [], [], ['定', '食']][i].forEach((c, k) => g.fillText(c, x, 102.4 + k * 8.4)); } }
+  g.save(); g.translate(96, 178); g.scale(3.5, 3.5); drawChef(g, 0, 0, { fx: 0, fy: 1, f: t, walk: 0, chop: t % 420 > 200 }); g.restore();
+  g.drawImage(top.c, 0, 0, VW, VH); noren(g, t);
+  if (t % 420 > 200) { rr(g, 74, 189.6, 44, 5.6, 1.6); body(g, '#f0cc8c', 189.6, 195, { hi: 0.4, lw: 0.9 }); for (let i = 0; i < 7; i++) { oval(g, 82 + i * 4, 189.6 - (i % 2), 2.5, 1.7, 0.4); body(g, '#8cdc6c', 187, 191, { lw: 0.55 }); } }
+  // カウンターの料理
+  for (const [parts, x, s] of [[['rice:cook', 'shrimp:cook'], 31, 1.7], [['rice:cook', 'nori:raw'], 60, 1.4], [['soba:cook', 'egg:cook', 'onion:chop'], 160, 1.75]]) { shadow(g, x, 199, 16 * s * 0.55, 3, 0.55); drawItem(g, { plate: true, parts }, x, 190, s); for (let i = 0; i < 4; i++) { const k = (t * 0.006 + i / 4 + x * 0.01) % 1; puff(g, x - 5 + i * 3.4 + Math.sin(t * 0.02 + i * 2) * 3, 184 - k * 34, 5 + k * 8, '#fff8ec', 0.5 * Math.sin(k * 3.14), i % 4); } }
+  g.save(); g.translate(121, 172); g.scale(1.45, 1.45); potBack(g, 0, 0); oval(g, 12, 5.2, 6.5, 3.5); g.fillStyle = "#c88444"; g.fill(); for (const [a, b] of [[9, 5], [13, 4], [15, 6.4], [11, 7]]) { rr(g, a - 1.1, b - 1, 2.4, 1.9, 0.3); body(g, "#fffdf2", b - 1, b + 1, { lw: 0.35 }); } L(g, "#5a3418", 1.5, 15.6, 5, 20, -5); L(g, "#c08a50", 0.8, 15.6, 5, 20, -5); g.restore(); for (let i = 0; i < 5; i++) { const k = (t * 0.008 + i / 5) % 1; puff(g, 138 + Math.sin(t * 0.02 + i * 2) * 4, 178 - k * 44, 6 + k * 11, '#fff8ec', 0.6 * Math.sin(k * 3.14), i % 4); }
+  g.save(); g.translate(166, 256); g.scale(-1.35, 1.35); drawCat(g, 0, 0, { face: 1, mode: 'sit' }, t * 0.3); g.restore();
+  lantern(g, 194 + Math.sin(t * 0.02) * 1.4, 86, 13, '#f0442c', 'まかない', t); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 96, 200, 120, '#ffb050', 0.28, 60); g.restore();
+  g.drawImage(vig.c, 0, 0, VW, VH);
+}
+void blob; void poly; void css;

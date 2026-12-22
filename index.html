@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>まかない食堂</title>
 <meta name="description" content="注文に合わせて切って、煮て、焼いて、盛り付けて出す。ひとりで厨房を回す料理アクション。ブラウザで遊べます。">
-<link rel="stylesheet" href="style.css?v=2026.12.22a">
-<script type="importmap">{"imports":{"./src/ach.js":"./src/ach.js?v=2026.12.22a","./src/audio.js":"./src/audio.js?v=2026.12.22a","./src/data.js":"./src/data.js?v=2026.12.22a","./src/input.js":"./src/input.js?v=2026.12.22a","./src/main.js":"./src/main.js?v=2026.12.22a","./src/render.js":"./src/render.js?v=2026.12.22a","./src/sim.js":"./src/sim.js?v=2026.12.22a","./src/version.js":"./src/version.js?v=2026.12.22a"}}</script>
+<link rel="stylesheet" href="style.css?v=2026.12.22b">
+<script type="importmap">{"imports":{"./src/ach.js":"./src/ach.js?v=2026.12.22b","./src/art.js":"./src/art.js?v=2026.12.22b","./src/audio.js":"./src/audio.js?v=2026.12.22b","./src/data.js":"./src/data.js?v=2026.12.22b","./src/food.js":"./src/food.js?v=2026.12.22b","./src/input.js":"./src/input.js?v=2026.12.22b","./src/kitchen.js":"./src/kitchen.js?v=2026.12.22b","./src/main.js":"./src/main.js?v=2026.12.22b","./src/people.js":"./src/people.js?v=2026.12.22b","./src/render.js":"./src/render.js?v=2026.12.22b","./src/scene.js":"./src/scene.js?v=2026.12.22b","./src/sim.js":"./src/sim.js?v=2026.12.22b","./src/tex.js":"./src/tex.js?v=2026.12.22b","./src/title.js":"./src/title.js?v=2026.12.22b","./src/version.js":"./src/version.js?v=2026.12.22b"}}</script>
 </head>
 <body>
 <div id="wrap">
@@ -29,23 +29,26 @@
   <div id="banner"></div>
 
   <div id="scr-title" class="scr">
-    <div class="logo"><small>Makanai Shokudo</small>まかない食堂</div>
-    <p class="lead">注文の札を見て、切って、煮て、焼いて、お皿にのせて出そう。</p>
-    <div id="stages"></div>
+    <h1 class="logo">まかない食堂</h1>
     <div class="menu row"><button id="b-howto">あそびかた</button><button id="b-ach">実績</button><button id="b-sound">音：あり</button></div>
-    <div id="title-info"></div>
-    <div id="tools"></div>
+    <div id="pick">
+      <div class="phead"><b>どの店に立つ？</b><span id="title-info"></span></div>
+      <div id="stages"></div>
+      <div id="tools"></div>
+    </div>
     <div id="ver"></div>
   </div>
 
-  <div id="scr-ach" class="scr dim">
+  <div id="scr-ach" class="scr dim"><div class="sheet wide">
     <h2>実績 <small id="ach-count"></small></h2>
     <div id="ach-list"></div>
     <div class="menu row"><button id="b-ach-back">もどる</button></div>
+    </div>
   </div>
   <div id="achpop"></div>
-  <div id="scr-howto" class="scr dim">
+  <div id="scr-howto" class="scr dim"><div class="sheet wide">
     <h2>あそびかた</h2>
+    <div class="howbody">
     <table class="keys">
       <tr><th>←↑↓→（WASD）</th><td>歩く</td></tr>
       <tr><th>Space（J・Z・E）</th><td>持つ・置く・お皿にのせる・出す</td></tr>
@@ -61,10 +64,12 @@
       <section><h4>お客さん</h4><ul><li>品の少ない料理を早く出すと「おかわり」（待てる時間は短いけれど点が1.5倍）</li><li>金の札の「常連さん」: 待てる時間が短いかわりに点が2倍（逃すと -20）</li><li>2店目から: 心づけの多い「子ども」と、同じ料理を2つ頼む「団体さま」（両方出すとお礼 +30）</li><li>3店目から一日に一度、緑の札の「お弁当の大口注文」: 同じ料理を3つ。全部出すと大きなお礼</li></ul></section>
       <section><h4>できごとと道具</h4><ul><li>「混雑時間」は注文が次々に来て、料理の点が1.5倍</li><li>「のら猫」は台やまな板の料理をねらいます。目が光ったら近づいて追い払おう（+5）</li><li>3店目から「停電」も。ちょうちんと火のまわりしか見えませんが、お客さんも待ってくれます</li><li>集めた星で「厨房の道具」が開きます（★4 包丁・★9 鍋・★14 草履・★19 のれん）。ふつうの店でずっと効きます</li></ul></section>
     </div>
+    </div>
     <div class="menu row"><button id="b-how-back">もどる</button></div>
+    </div>
   </div>
 
-  <div id="scr-pause" class="scr dim">
+  <div id="scr-pause" class="scr dim"><div class="sheet">
     <h2>ポーズ</h2>
     <div class="menu">
       <button id="b-resume">つづける</button>
@@ -72,17 +77,19 @@
       <button id="b-retry">最初からやりなおす</button>
       <button id="b-quit">店えらびへ</button>
     </div>
+    </div>
   </div>
 
-  <div id="scr-result" class="scr dim">
+  <div id="scr-result" class="scr dim"><div class="sheet">
     <div id="res-body"></div>
     <div class="menu row">
       <button id="b-res-next">次の店へ</button>
       <button id="b-res-retry">もう一度</button>
       <button id="b-res-title">店えらび</button>
     </div>
+    </div>
   </div>
 </div>
-<script type="module" src="src/main.js?v=2026.12.22a"></script>
+<script type="module" src="src/main.js?v=2026.12.22b"></script>
 </body>
 </html>
