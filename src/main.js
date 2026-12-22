@@ -154,7 +154,7 @@ onKey(code => {
 // ---------- 表示 ----------
 let toastT = 0;
 function toast(text, ms = 2200) { const m = $('msg'); m.textContent = text; m.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => m.classList.remove('on'), ms); }
-function banner(big, small) { const b = $('banner'); b.innerHTML = `<b>${big}</b><small>${small}</small>`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+function banner(big, small) { const b = $('banner'); b.classList.toggle('slim', mode === 'play'); b.innerHTML = `<b>${big}</b><small>${small}</small>`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
 const ticketEls = new Map();
 function hud() {
   if (!s) return;
@@ -213,6 +213,7 @@ function flyCoins(e) {
   }
 }
 function handleFx() {
+  R.push(s.fx);
   for (const e of s.fx) {
     if (e.t === 'snd') audio.play(e.n);
     else if (e.t === 'msg') toast(e.text);
