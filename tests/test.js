@@ -9,7 +9,7 @@ for (let si = 0; si < STAGES.length; si++) {
   { const s = newGame(si, 1); const fl = s.tiles.filter(t => t.kind === 'floor'); const seen = new Set([fl[0]]); const q = [fl[0]];
     while (q.length) { const t = q.pop(); for (const [dc, dr] of [[0,1],[0,-1],[1,0],[-1,0]]) { const n = s.tiles.find(x => x.c === t.c + dc && x.r === t.r + dr); if (n && n.kind === 'floor' && !seen.has(n)) { seen.add(n); q.push(n); } } }
     if (seen.size !== fl.length) NG(`st${si + 1} 床が分かれている`);
-    for (const t of s.tiles) if (t.kind !== 'floor' && t.kind !== 'counter' && ![[0,1],[0,-1],[1,0],[-1,0]].some(([dc, dr]) => { const n = s.tiles.find(x => x.c === t.c + dc && x.r === t.r + dr); return n && n.kind === 'floor'; })) NG(`st${si + 1} 届かない ${t.kind} ${t.c},${t.r}`);
+    for (const t of s.tiles) if (t.kind !== 'floor' && t.kind !== 'counter' && ![[0,1],[0,-1],[1,0],[-1,0]].some(([dc, dr]) => { const n = s.tiles.find(x => x.c === t.c + dc && x.r === t.r + dr); return n && (n.kind === 'floor' || (t.kind === 'serve' && n.kind === 'belt')); })) NG(`st${si + 1} 届かない ${t.kind} ${t.c},${t.r}`);
     const kinds = new Set(s.tiles.map(t => t.kind === 'crate' ? t.ing : t.kind));
     for (const id of Object.keys(STAGES[si].pool)) for (const p of RECIPES[id].parts) { const k = p.split(':')[0]; if (!kinds.has(k)) NG(`st${si + 1} ${k} の箱がない`); }
   }
@@ -35,4 +35,5 @@ await import('./tsuu.mjs'); // 食通
 await import('./tap.mjs'); // トントン切り
 await import('./last.mjs'); // ラストオーダー
 await import('./soba.mjs'); // 秋のそば屋
+await import('./belt.mjs'); // 港の回転すし
 await import('./render-smoke.mjs'); // 描画が止まらないか（偽の canvas）

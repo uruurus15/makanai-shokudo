@@ -15,6 +15,7 @@ export const ACH = [
   { id: 'daily', name: '今日のまかない', desc: '今日のまかないに挑戦する', test: sv => !!sv.daily },
   { id: 'umi', name: '夏の名物', desc: '夏の海の家で★3 をとる', test: sv => (st(sv)[9] || 0) >= 3 },
   { id: 'soba', name: '秋の名物', desc: '秋のそば屋で★3 をとる', test: sv => (st(sv)[10] || 0) >= 3 },
+  { id: 'sushi', name: '港の名物', desc: '港の回転すしで★3 をとる', test: sv => (st(sv)[11] || 0) >= 3 },
   { id: 'oden', name: '冬の名物', desc: '冬のおでん屋で★3 をとる', test: sv => (st(sv)[8] || 0) >= 3 },
 ];
 export function checkAch(sv, c = {}) {

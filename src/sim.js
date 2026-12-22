@@ -1,5 +1,5 @@
 // sim.js — 厨房の中身（60Hz 固定・DOM 非依存）
-import { STOVE, T, COLS, ROWS, K, CRATES, STATIONS, ING, PART_NAME, CHOP_TIME, RINSE_T, COOK, BURN, RECIPES, STAGES, PATIENCE, MAX_ORDERS } from './data.js';
+import { STOVE, T, COLS, ROWS, K, CRATES, STATIONS, ING, PART_NAME, CHOP_TIME, RINSE_T, BELT_T, BELT_DIR, COOK, BURN, RECIPES, STAGES, PATIENCE, MAX_ORDERS } from './data.js';
 export { K };
 
 function rnd(s) { let t = (s.seed += 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -20,6 +20,7 @@ export function newGame(stageIdx = 0, seed = 1, daily = null, tools = {}) {
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const ch = st.map[r][c];
     const t = ch === '.' ? { kind: 'floor' } : CRATES[ch] ? { kind: 'crate', ing: CRATES[ch] } : { kind: STATIONS[ch] || 'counter' };
+    if (t.kind === 'belt') t.dir = BELT_DIR[ch];
     t.c = c; t.r = r; t.item = null; t.t = 0; // t: 切る・煮る進み
     s.tiles.push(t);
   }
@@ -28,6 +29,9 @@ export function newGame(stageIdx = 0, seed = 1, daily = null, tools = {}) {
   const start = fl[Math.floor(fl.length / 2)];
   s.p = { x: start.c * T + 12, y: start.r * T + 12, fx: 0, fy: 1, hold: null, chopping: false, walk: 0, dash: 0, dashCd: 0 };
   s.timeLeft = st.time * 60;
+  // 回る台の輪（流れる順。となりへたどって一周する）
+  s.belts = [];
+  for (let b = s.tiles.find(t => t.kind === 'belt'); b && !s.belts.includes(b); b = tile(s, b.c + b.dir[0], b.r + b.dir[1])) s.belts.push(b);
   // のら猫: 2店目から、1日に2回ほど裏口から入ってくる
   s.catAt = stageIdx >= 1 ? [0.25 + rnd(s) * 0.15, 0.6 + rnd(s) * 0.15] : [];
   s.cat = null; s.catSteal = 0; s.catShoo = 0;
@@ -128,6 +132,16 @@ export function step(s, inp) {
   for (const t of s.tiles) {
     if (t.kind !== 'sink' || !t.item || t.item.plate || t.item.st !== 'cook') continue;
     if (++t.t >= RINSE_T) { t.item.st = 'cold'; t.t = 0; s.rinsed = (s.rinsed || 0) + 1; snd(s, 'done'); fx(s, 'pop', { c: t.c, r: t.r }); fx(s, 'rinsed', { c: t.c, r: t.r }); }
+  }
+  // 回る台: 輪がまるごと BELT_T フレームに1マス回る。受け渡し口のとなりを通るとき、注文に合うお皿はひとりでに出る（合わなければ回りつづける）
+  if (s.belts.length) {
+    const ph = s.f % BELT_T;
+    if (ph === 0) { const its = s.belts.map(t => t.item); s.belts.forEach((t, i) => { s.belts[(i + 1) % its.length].item = its[i]; }); }
+    if (ph === BELT_T >> 1) for (const t of s.belts) {
+      if (!t.item || !t.item.plate || !t.item.parts.length || !orderFor(s, t.item)) continue;
+      const sv = [[1, 0], [0, -1], [0, 1], [-1, 0]].map(([dc, dr]) => tile(s, t.c + dc, t.r + dr)).find(q => q && q.kind === 'serve');
+      if (sv) { const pl = t.item; t.item = null; s.beltServed = (s.beltServed || 0) + 1; serve(s, sv, pl); }
+    }
   }
   // 停電
   if (!s.outDone && 1 - s.timeLeft / (st.time * 60) >= s.outAt) { s.outDone = true; s.outT = OUT_T; fx(s, 'outage', { on: true }); snd(s, 'warn'); }
@@ -275,7 +289,7 @@ const FIRE_AFTER = 300, FIRE_HP = 4, FIRE_SPREAD = 600;
 function catchOk(s, t, it) {
   if (!t || t.fire) return false;
   if (t.kind === 'trash') return true;
-  if (t.kind === 'counter') return !t.item || (t.item.plate && canAddToPlate(t.item, it));
+  if (t.kind === 'counter' || t.kind === 'belt') return !t.item || (t.item.plate && canAddToPlate(t.item, it));
   if (t.kind === 'board') return !t.item;
   if (t.kind === 'sink') return !t.item && ING[it.k].rinse && it.st === 'cook';
   if (STOVE[t.kind]) return !t.item && ((ING[it.k].cook === t.kind && it.st === 'raw') || (t.kind === 'pot' && it.k === 'tofu' && it.st === 'chop'));
@@ -309,7 +323,7 @@ function flyStep(s) {
     const t = tile(s, q.c, q.r), it = q.it;
     if (catchOk(s, t, it)) {
       if (t.kind === 'trash') snd(s, 'trash');
-      else if (t.kind === 'counter' && t.item) { addToPlate(s, t.item, it); }
+      else if ((t.kind === 'counter' || t.kind === 'belt') && t.item) { addToPlate(s, t.item, it); }
       else { t.item = it; t.t = 0; snd(s, STOVE[t.kind] ? (t.kind === 'pot' ? 'potin' : t.kind === 'fry' ? 'fryin' : 'panin') : 'put'); }
       fx(s, 'catch', { c: q.c, r: q.r });
     } else if (!s.p.hold) { s.p.hold = it; fx(s, 'msg', { text: '先がふさがって、手もとに戻ってきた' }); snd(s, 'pick'); }
@@ -380,7 +394,7 @@ export function interact(s) {
       if (h && !h.plate && !t.item) { t.item = h; p.hold = null; t.t = 0; snd(s, 'put'); if (ING[h.k].chop && h.st === 'raw') say('B（K・X）を押し続けて切る'); return; }
       if (h && h.plate && t.item) { if (canAddToPlate(h, t.item)) { addToPlate(s, h, t.item); t.item = null; t.t = 0; } else say(t.item.st === 'raw' && ING[t.item.k].chop ? 'まだ切っていない' : 'そのお皿にはのせられない'); return; }
       return;
-    case 'counter':
+    case 'counter': case 'belt':
       if (!h && t.item) { p.hold = t.item; t.item = null; snd(s, 'pick'); return; }
       if (h && !t.item) { t.item = h; p.hold = null; snd(s, 'put'); return; }
       if (h && t.item) {
@@ -394,11 +408,14 @@ export function interact(s) {
   }
 }
 
-function serve(s, t) {
-  const p = s.p, h = p.hold;
-  const key = h.parts.slice().sort().join('|');
-  // いちばん待っている（残りの短い）注文から合うものを探す
-  const cand = s.orders.filter(o => RECIPES[o.id].parts.slice().sort().join('|') === key).sort((a, b) => a.left - b.left)[0];
+// いちばん待っている（残りの短い）注文から合うものを探す
+function orderFor(s, plate) {
+  const key = plate.parts.slice().sort().join('|');
+  return s.orders.filter(o => RECIPES[o.id].parts.slice().sort().join('|') === key).sort((a, b) => a.left - b.left)[0];
+}
+function serve(s, t, plate = null) { // plate: 回る台から出るお皿（なければ手に持ったお皿）
+  const p = s.p, h = plate || p.hold;
+  const cand = orderFor(s, h);
   if (!cand) { fx(s, 'msg', { text: 'その料理の注文は入っていない' }); snd(s, 'no'); return; }
   const rc = RECIPES[cand.id];
   const bento = cand.kind === 'bento'; if (bento) { cand.got++; cand.left = Math.min(cand.max, cand.left + Math.round(cand.max * 0.35)); }
@@ -419,7 +436,7 @@ function serve(s, t) {
   s.score += rc.value + tip + bonus + rushPts + vipPts + dayPts + grpPts + bentoPts + okaPts + zepPts + lastPts + tsuuPts; s.served++; (s.dishCount || (s.dishCount = {}))[cand.id] = (s.dishCount[cand.id] || 0) + 1; if (cand.vip) s.vips = (s.vips || 0) + 1;
   if (bentoDone) s.bentos = (s.bentos || 0) + 1;
   if (!bento || bentoDone) s.orders = s.orders.filter(o => o !== cand);
-  p.hold = null;
+  if (!plate) p.hold = null;
   // おかわり: 早く出せた品の少ないふつうの料理は、ときどき同じものをもう一皿（待てる時間は短く、点は1.5倍）。くじは使わない
   if ((cand.kind === '' || cand.kind === 'kid') && !cand.vip && rc.parts.length <= 2 && cand.left / cand.max > 0.5 && (s.served * 7 + cand.n * 3) % 5 === 0 && s.orders.length < MAX_ORDERS) {
     const pat = Math.round(PATIENCE(rc.parts.length) * 0.6 * (s.tools.noren ? 1.1 : 1));

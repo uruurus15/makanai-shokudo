@@ -1,8 +1,8 @@
 // render.js — 厨房・料理・料理人の描画（480×270）
-import { T, COLS, ROWS, OX, OY, VW, VH, CHOP_TIME, RINSE_T, COOK, BURN, STAGES, RECIPES, ING } from './data.js';
+import { T, COLS, ROWS, OX, OY, VW, VH, CHOP_TIME, RINSE_T, BELT_T, COOK, BURN, STAGES, RECIPES, ING } from './data.js';
 import { facing, ZEP_T } from './sim.js';
 
-const CHIPCOL = { cucumber: '#7ac860', tofu: '#f4f2ea', onion: '#6ac050' };
+const CHIPCOL = { maguro: '#d84a50', cucumber: '#7ac860', tofu: '#f4f2ea', onion: '#6ac050' };
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const THEME = [
   { floor: ['#c9a272', '#bf9866'], wall: '#5a3e2a', top: '#e8d3a8', edge: '#a9845a' },   // 朝
@@ -15,6 +15,7 @@ const THEME = [
   { floor: ['#8e7a66', '#82705c'], wall: '#1a1a2a', top: '#e4dccc', edge: '#7a6a58' },   // おでん屋
   { floor: ['#e6d2a0', '#dac694'], wall: '#2e6a8e', top: '#f6eedc', edge: '#b8986a' },   // 海の家
   { floor: ['#b8906a', '#ac845e'], wall: '#4a2a1e', top: '#f0dec4', edge: '#a07850' },   // 秋のそば屋
+  { floor: ['#b4bcc0', '#a8b0b6'], wall: '#1e3a52', top: '#f2ead8', edge: '#8a9aa6' },   // 港の回転すし
 ];
 
 // 料理の小さな絵（中心 x,y、だいたい 12px）
@@ -56,6 +57,8 @@ export function drawItem(g, it, x, y, sc = 1) {
     case 'soba:raw': g.fillStyle = '#9a8a6e'; g.fillRect(-6, -4, 12, 8); g.fillStyle = '#7a6c54'; for (let i = -3; i <= 3; i += 2) g.fillRect(-6, i, 12, 1); g.fillStyle = '#b8a888'; g.fillRect(-6, -4, 12, 1); g.fillStyle = '#f0e8d0'; g.fillRect(-1, -5, 3, 10); g.fillStyle = '#c84a3a'; g.fillRect(-1, -1, 3, 2); break;
     case 'soba:cook': g.fillStyle = '#7a2a1e'; g.beginPath(); g.ellipse(0, 1, 6.5, 4.2, 0, 0, 7); g.fill(); g.fillStyle = '#9a5a2a'; g.beginPath(); g.ellipse(0, 0, 5, 3, 0, 0, 7); g.fill(); g.strokeStyle = '#c8b090'; g.lineWidth = 0.8; for (let i = -2; i <= 2; i += 2) { g.beginPath(); g.moveTo(-4, i * 0.6); g.quadraticCurveTo(0, i * 0.6 - 1.5, 4, i * 0.6); g.stroke(); } break;
     case 'soba:cold': g.fillStyle = '#c8a860'; g.fillRect(-6, -4, 12, 8); g.fillStyle = '#a88a48'; for (let i = -5; i <= 5; i += 2) g.fillRect(i, -4, 1, 8); g.strokeStyle = '#6a5a48'; g.lineWidth = 0.9; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(-4, i * 1.2); g.quadraticCurveTo(0, i * 1.2 - 1.2, 4, i * 1.2 + 0.4); g.stroke(); } break;
+    case 'maguro:raw': g.fillStyle = '#8a1e2a'; g.fillRect(-6, -4, 12, 8); g.fillStyle = '#c83a44'; g.fillRect(-6, -4, 12, 6); g.fillStyle = '#e88a8a'; g.fillRect(-4, -3, 1, 5); g.fillRect(0, -3, 1, 5); g.fillRect(4, -3, 1, 5); break;
+    case 'maguro:chop': for (let i = 0; i < 3; i++) { g.save(); g.translate(-4 + i * 4, i % 2 ? 0 : 1); g.rotate(-0.3); g.fillStyle = '#d04048'; g.fillRect(-2, -4, 4, 8); g.fillStyle = '#f0a0a0'; g.fillRect(-1, -3, 1, 6); g.restore(); } break;
     case 'onion:chop': for (let i = 0; i < 5; i++) { g.fillStyle = '#5ab048'; g.beginPath(); g.arc(-4 + i * 2, (i % 2) * 2 - 1, 1.6, 0, 7); g.fill(); } break;
     default: g.fillStyle = '#fff'; g.fillRect(-3, -3, 6, 6);
   }
@@ -126,6 +129,10 @@ export function createRenderer(canvas) {
         b.fillStyle = 'rgba(255,255,255,0.45)'; b.fillRect(x + 5, y + 8, 5, 1);
         b.fillStyle = '#c8d0d4'; b.fillRect(x + 11, y + 1, 2, 4); b.fillRect(x + 11, y + 1, 5, 2);
         break;
+      case 'belt':
+        b.fillStyle = '#c8d0d6'; b.fillRect(x, y, T, T); b.fillStyle = '#39424c'; b.fillRect(x + 2, y + 2, T - 4, T - 4);
+        { const [dx, dy] = t.dir; if (dx) b.fillRect(x, y + 2, T, T - 4); else b.fillRect(x + 2, y, T - 4, T); } // 流れの向きに溝をつなぐ
+        break;
       case 'plates':
         for (let i = 0; i < 4; i++) { b.fillStyle = i % 2 ? '#e4e4de' : '#f8f8f4'; b.beginPath(); b.ellipse(cx, cy + 3 - i * 2, 8, 4.5, 0, 0, 7); b.fill(); }
         break;
@@ -186,6 +193,14 @@ export function createRenderer(canvas) {
     if (shakeT > 0) { g.translate(Math.round((Math.random() - 0.5) * shakeT * 0.6), Math.round((Math.random() - 0.5) * shakeT * 0.6)); shakeT--; }
     g.drawImage(bg, 0, 0);
     ambienceBack(s);
+    // 回る台: 流れる板の継ぎ目と矢印。角は前のマスの向きで入って、自分の向きで出る
+    const beltAt = (i, k) => { const n = s.belts.length, t = s.belts[i], q = s.belts[(i + n - 1) % n], d = k < 0.5 ? q.dir : t.dir, u = (k - 0.5) * T; return { x: OX + t.c * T + 12 + d[0] * u, y: OY + t.r * T + 12 + d[1] * u, d }; };
+    const bph = (f % BELT_T) / BELT_T;
+    s.belts.forEach((t, i) => {
+      const q = beltAt(i, bph), c = q.x, y = q.y; g.save(); g.translate(Math.round(c), Math.round(y)); g.rotate(Math.atan2(q.d[1], q.d[0]));
+      g.fillStyle = '#4d5964'; g.fillRect(-10, -8, 20, 16); g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(-10, -8, 20, 1); g.fillStyle = 'rgba(255,224,130,0.55)'; for (let k = 0; k < 4; k++) g.fillRect(-2 + (k < 2 ? k : 3 - k) * 2, -4 + k * 2, 2, 2);
+      g.restore();
+    });
     // 設備の中身
     for (const t of s.tiles) {
       if (t.kind === 'floor') continue;
@@ -228,7 +243,8 @@ export function createRenderer(canvas) {
           drawItem(g, it, cx, cy + 1, 0.95);
           if (!cold) bar(x + 3, y + 1, T - 6, t.t / RINSE_T, '#7ac8ff');
           else if ((f >> 4) & 1) { g.fillStyle = 'rgba(220,240,255,0.9)'; g.fillRect(x + 4, y + 3, 1, 1); g.fillRect(x + 18, y + 6, 1, 1); g.fillRect(x + 7, y + 12, 1, 1); }
-        } else drawItem(g, t.item, cx, cy, 1);
+        } else if (t.kind === 'belt') { const q = beltAt(s.belts.indexOf(t), bph); drawItem(g, t.item, q.x, q.y - 1, 1); }
+        else drawItem(g, t.item, cx, cy, 1);
         if (t.kind === 'board' && t.item.st === 'raw' && t.t > 0) bar(x + 3, y + 1, T - 6, t.t / CHOP_TIME, '#60b0ff');
       }
     }
@@ -459,6 +475,14 @@ export function createRenderer(canvas) {
       const px = 22, py = VH * 0.72; g.fillStyle = '#8a6a4a'; g.fillRect(px, py - 18, 1, 22);
       g.fillStyle = '#e84a3a'; g.beginPath(); g.moveTo(px - 14, py - 14); g.quadraticCurveTo(px, py - 30, px + 14, py - 14); g.fill();
       g.fillStyle = '#fff4e8'; g.beginPath(); g.moveTo(px - 5, py - 16); g.quadraticCurveTo(px, py - 29, px + 5, py - 16); g.fill();
+    }
+    if (s.stage === 10) { // 港: 左の外に海と灯台、かもめ、ゆれる小舟
+      const sk = g.createLinearGradient(0, 0, 0, VH * 0.5); sk.addColorStop(0, '#5a9ad0'); sk.addColorStop(1, '#cfe6f0'); g.fillStyle = sk; g.fillRect(0, 0, 46, VH * 0.5);
+      g.fillStyle = '#2e6a90'; g.fillRect(0, VH * 0.5, 46, VH * 0.5);
+      for (let i = 0; i < 9; i++) { const y = VH * 0.5 + 6 + i * 14, w = 8 + (i % 3) * 4, x = ((f * 0.12 * (i % 2 ? 1 : -1) + i * 17) % 60 + 60) % 60 - 12; g.fillStyle = 'rgba(200,235,255,0.35)'; g.fillRect(x, y, w, 1); }
+      g.fillStyle = '#5a6a5a'; g.fillRect(26, VH * 0.5 - 5, 20, 6); g.fillStyle = '#f4f4f0'; g.fillRect(33, VH * 0.5 - 37, 7, 32); g.fillStyle = '#d8483a'; g.fillRect(33, VH * 0.5 - 29, 7, 6); g.fillRect(33, VH * 0.5 - 15, 7, 6); g.fillStyle = '#3a4a5a'; g.fillRect(32, VH * 0.5 - 43, 9, 6); g.fillStyle = (f >> 5) % 3 ? '#ffe9a0' : '#fff8e0'; g.fillRect(34, VH * 0.5 - 42, 5, 4);
+      for (let i = 0; i < 3; i++) { const x = (f * (0.18 + i * 0.05) + i * 25) % 66 - 10, y = 26 + i * 19 + Math.sin(f * 0.03 + i * 2) * 5, u = Math.sin(f * 0.16 + i) * 2.5; g.strokeStyle = '#ffffff'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 5, y - u); g.quadraticCurveTo(x - 2, y - 2, x, y); g.quadraticCurveTo(x + 2, y - 2, x + 5, y - u); g.stroke(); }
+      const by = VH * 0.74 + Math.sin(f * 0.04) * 2; g.save(); g.translate(20, by); g.rotate(Math.sin(f * 0.035) * 0.06); g.fillStyle = '#7a4a2a'; g.beginPath(); g.moveTo(-15, 0); g.lineTo(15, 0); g.lineTo(10, 7); g.lineTo(-10, 7); g.fill(); g.fillStyle = '#c89a5a'; g.fillRect(-15, -1, 30, 2); g.fillStyle = '#5a3a22'; g.fillRect(-1, -20, 2, 20); g.fillStyle = '#e84a3a'; g.beginPath(); g.moveTo(1, -20); g.lineTo(12, -16); g.lineTo(1, -12); g.fill(); g.restore();
     }
     if (s.stage === 9) { // そば屋: 左の外に紅葉が舞う
       if (f % 4 === 0) drops.push({ x: Math.random() * 46, y: -4, v: 0.35 + Math.random() * 0.35, ph: Math.random() * 6, col: ['#d8482a', '#e88a2a', '#e8b83a', '#b83a2a'][Math.floor(Math.random() * 4)] });

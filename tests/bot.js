@@ -39,20 +39,23 @@ function plan(s, reserved) {
   const keyOf = arr => arr.slice().sort().join('|');
   for (const od of s.orders.slice().sort((a, b) => a.left - b.left)) {
     const ready = tilesOf(s, 'counter', t => t.item && t.item.plate && keyOf(t.item.parts) === keyOf(RECIPES[od.id].parts))[0];
-    if (ready) { steps.push(...actAt(() => ready), ...actAt(() => near(s, tilesOf(s, 'serve')))); return steps; }
+    if (ready) { steps.push(...actAt(() => ready), ...actAt(() => near(s, tilesOf(s, 'belt', t => !t.item)) || near(s, tilesOf(s, 'serve')))); return steps; }
   }
   // 注文に合わない残りのお皿が多いときは中身を捨てる
   const stale = tilesOf(s, 'counter', t => t.item && t.item.plate && t.item.parts.length && !s.orders.some(od => RECIPES[od.id].parts.every(x => x === undefined) || keyOf(t.item.parts) === keyOf(RECIPES[od.id].parts)));
   if (stale.length >= 2) { const t0 = stale[0]; steps.push(...actAt(() => t0), ...actAt(() => near(s, tilesOf(s, 'trash'))), ...actAt(() => near(s, tilesOf(s, 'counter', t => !t.item)))); return steps; }
   const urg = o => o.kind === 'bento' ? o.left * 0.3 : o.left;
-  const o = s.orders.slice().sort((a, b) => urg(a) - urg(b))[0];
+  // 回る台にもうのっているお皿の注文は、作り直さない
+  const riding = (s.belts || []).filter(t => t.item && t.item.plate).map(t => keyOf(t.item.parts));
+  const o = s.orders.slice().sort((a, b) => urg(a) - urg(b)).filter(od => { const i = riding.indexOf(keyOf(RECIPES[od.id].parts)); if (i >= 0) { riding.splice(i, 1); return od.kind === 'bento'; } return true; })[0];
   if (!o) return [() => (s.orders.length ? 'done' : 0)];
   reserved.clear();
   const parts = RECIPES[o.id].parts;
   const serveT = tilesOf(s, 'serve')[0];
   const stoves = s.tiles.filter(t => t.kind === 'pot' || t.kind === 'pan' || t.kind === 'fry');
   const md = (a, b) => Math.abs(a.c - b.c) + Math.abs(a.r - b.r);
-  const score = t => md(t, serveT) + stoves.reduce((m, x) => Math.min(m, md(t, x)), 99) * 0.8;
+  const belts = tilesOf(s, 'belt'), toServe = t => belts.length ? belts.reduce((m, x) => Math.min(m, md(t, x)), 99) : md(t, serveT); // 回る台があれば、いちばん近い台まで
+  const score = t => toServe(t) + stoves.reduce((m, x) => Math.min(m, md(t, x)), 99) * 0.8;
   const asm = tilesOf(s, 'counter', t => !t.item).sort((a, b) => score(a) - score(b))[0];
   if (!asm) return [() => 'done'];
   const crate = k => () => near(s, tilesOf(s, 'crate', t => t.ing === k));
@@ -84,7 +87,7 @@ function plan(s, reserved) {
   // 皿を持って火のところを回り、じかにのせる
   steps.push(...actAt(() => asm));
   if (cooking.length) steps.push(collectAll(cooking));
-  steps.push(...actAt(() => serveT));
+  steps.push(...actAt(() => near(s, tilesOf(s, 'belt', t => !t.item)) || serveT));
   return steps;
 }
 

@@ -3,8 +3,9 @@ export const T = 24, COLS = 16, ROWS = 9, OX = 48, OY = 42, VW = 480, VH = 270;
 export const K = { L: 1, R: 2, U: 4, D: 8, A: 16, B: 32, C: 64 }; // A=持つ・置く  B=切る  C=投げる
 
 // 地図の文字
-export const CRATES = { R: 'rice', N: 'nori', C: 'cucumber', F: 'fish', E: 'egg', T: 'tofu', G: 'onion', H: 'shrimp', M: 'tori', K: 'daikon', I: 'ika', Z: 'soba' };
-export const STATIONS = { '#': 'counter', B: 'board', P: 'pot', Y: 'pan', D: 'plates', S: 'serve', X: 'trash', Q: 'fry', W: 'sink' };
+export const CRATES = { R: 'rice', N: 'nori', C: 'cucumber', F: 'fish', E: 'egg', T: 'tofu', G: 'onion', H: 'shrimp', M: 'tori', K: 'daikon', I: 'ika', Z: 'soba', U: 'maguro' };
+export const STATIONS = { '#': 'counter', B: 'board', P: 'pot', Y: 'pan', D: 'plates', S: 'serve', X: 'trash', Q: 'fry', W: 'sink', '>': 'belt', '<': 'belt', '^': 'belt', 'v': 'belt' };
+export const BELT_DIR = { '>': [1, 0], '<': [-1, 0], '^': [0, -1], v: [0, 1] };
 export const STOVE = { pot: true, pan: true, fry: true };
 
 export const ING = {
@@ -19,14 +20,17 @@ export const ING = {
   tori: { name: '鶏肉', cook: 'fry' },
   daikon: { name: '大根', cook: 'pot' },
   ika: { name: 'イカ', cook: 'pan' },
+  maguro: { name: 'まぐろ', chop: true },
   soba: { name: 'そば', cook: 'pot', rinse: true, cookK: 0.6 }, // 早くゆだる。ゆでたあと水場で締めると冷たいそば
 };
 // 部品の名前（材料:状態）
 export const PART_NAME = {
   'rice:cook': 'ご飯', 'nori:raw': 'のり', 'cucumber:chop': '刻みきゅうり', 'fish:cook': '焼き魚', 'egg:cook': '卵焼き',
   'tofu:chop': '角切り豆腐', 'tofu:soup': '味噌汁', 'onion:chop': '刻みねぎ', 'shrimp:cook': 'エビ天', 'tori:cook': '唐揚げ', 'daikon:cook': '煮大根', 'ika:cook': 'イカ焼き',
+  'maguro:chop': 'まぐろの切り身',
   'soba:cook': '温かいそば', 'soba:cold': '冷たいそば',
 };
+export const BELT_T = 22;             // 回る台が1マス進むフレーム（輪がまるごと1マスずつ回る）
 export const RINSE_T = 100;           // 水場でそばを締めるフレーム
 export const CHOP_TIME = 150;           // 切るのにかかるフレーム
 export const COOK = { pot: 330, pan: 300, fry: 270 }; // 火が通るまで
@@ -56,6 +60,11 @@ export const RECIPES = {
   kake:      { name: 'かけそば', parts: ['soba:cook', 'onion:chop'], value: 30 },
   zaru:      { name: 'ざるそば', parts: ['soba:cold', 'nori:raw'], value: 36 },
   tenzaru:   { name: '天ざる', parts: ['soba:cold', 'shrimp:cook'], value: 56 },
+  sashimi:   { name: 'まぐろの刺身', parts: ['maguro:chop'], value: 20 },
+  nigiri:    { name: 'まぐろ握り', parts: ['rice:cook', 'maguro:chop'], value: 42 },
+  tamanigi:  { name: '玉子握り', parts: ['rice:cook', 'egg:cook'], value: 40 },
+  tekka:     { name: '鉄火巻き', parts: ['rice:cook', 'maguro:chop', 'nori:raw'], value: 56 },
+  kappa:     { name: 'かっぱ巻き', parts: ['rice:cook', 'cucumber:chop', 'nori:raw'], value: 52 },
   tsukimi:   { name: '月見そば', parts: ['soba:cook', 'egg:cook', 'onion:chop'], value: 54 },
 };
 
@@ -197,6 +206,18 @@ export const STAGES = [
       'P..............#',
       'Y.....#..#.....#',
       '#Y###########YY#',
+    ] },
+  { id: 11, name: '港の回転すし', sub: 'お皿をのせて回る台で運ぶ', time: 210, interval: 14, pool: { nigiri: 3, tekka: 2, kappa: 2, tamanigi: 2, sashimi: 2, miso: 1 }, stars: [320, 700, 1150],
+    map: [
+      '#RR#UU#NN#CC#TG#',
+      'B..............#',
+      'B..............S',
+      'P..>>>>>>>>>>>vS',
+      'P..^<<<<<<<<<<<S',
+      '#..............X',
+      'D..............#',
+      'D..............#',
+      '#EE#YY#####P####',
     ] },
 ];
 // 厨房の道具: 集めた星の数で開き、ふつうの店ではずっと効く（今日のまかないでは使わない）
